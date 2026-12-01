@@ -587,10 +587,10 @@ index 63521d0219d2035339e4309178890180ea17a628..a18d24171d1cb30fecde6ac266660283
          if (
 diff --git a/src/tools/__tests__/imageRead.test.ts b/src/tools/__tests__/imageRead.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe6da0bb7d
+index 0000000000000000000000000000000000000000..5a90e06aa089a0a8e59f457b8bcac1abb8bafaef
 --- /dev/null
 +++ b/src/tools/__tests__/imageRead.test.ts
-@@ -0,0 +1,392 @@
+@@ -0,0 +1,390 @@
 +import {
 +  AIMessage,
 +  HumanMessage,
@@ -733,7 +733,7 @@ index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe
 +  expect(
 +    reads.every(
 +      (message) =>
-+        message.artifact == null && message.content === 'image_omitted'
++        message.artifact == null && message.content === 'image_selected'
 +    )
 +  ).toBe(true);
 +  const projected = project(scope, [...state, calls, ...reads.reverse()]);
@@ -745,17 +745,16 @@ index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe
 +  expect(output(projected, 'read1')).toBe('image_included (read image 1)');
 +  expect(output(projected, 'read4')).toBe('image_included (read image 4)');
 +  expect(output(projected, 'read5')).toBe('image_omitted');
-+  expect(
-+    images(
-+      project(scope, [
-+        ...state,
-+        calls,
-+        ...reads,
-+        request('status', 'status'),
-+        result('status'),
-+      ])
-+    )
-+  ).toHaveLength(0);
++  const later = project(scope, [
++    ...state,
++    calls,
++    ...reads,
++    request('status', 'status'),
++    result('status'),
++  ]);
++  expect(images(later)).toHaveLength(0);
++  expect(output(later, 'read1')).toBe('image_selected');
++  expect(output(later, 'read5')).toBe('image_selected');
 +});
 +
 +test('reserves room for current images and reports omission at character and model budget boundaries', async () => {
@@ -778,17 +777,15 @@ index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe
 +  expect(output(project(scope, batch, charBudget), 'read')).toBe(
 +    'image_included (read image 1)'
 +  );
-+  expect(
-+    output(
-+      project(
-+        scope,
-+        batch,
-+        charBudget,
-+        (messages) => images(messages).length <= 1
-+      ),
-+      'read'
-+    )
-+  ).toBe('image_omitted');
++  const requestConstrained = project(
++    scope,
++    batch,
++    charBudget,
++    (messages) => images(messages).length <= 1
++  );
++  expect(images(requestConstrained)).toEqual([third]);
++  expect(output(requestConstrained, 'read')).toBe('image_omitted');
++  expect(selected.content).toBe('image_selected');
 +});
 +
 +test('checkpointed reads take their selector from the live model message only', () => {
@@ -819,6 +816,7 @@ index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe
 +
 +  const pending = [...state, calls];
 +  const selected = scope.readCheckpointed(pending, readCall.id);
++  expect(selected.content).toBe('image_selected');
 +  expect(selected.artifact == null).toBe(true);
 +  expect(images(project(scope, [...pending, selected]))[0] === second).toBe(
 +    true
@@ -985,10 +983,10 @@ index 0000000000000000000000000000000000000000..2ca4b76994821a53316d6c6635153afe
 +});
 diff --git a/src/tools/imageRead.ts b/src/tools/imageRead.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685c6b6429a
+index 0000000000000000000000000000000000000000..9cf77db0ef76ba9dabfa760fde39b4891ddc77b1
 --- /dev/null
 +++ b/src/tools/imageRead.ts
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,408 @@
 +import { randomBytes } from 'node:crypto';
 +import { DynamicStructuredTool } from '@langchain/core/tools';
 +import {
@@ -1074,7 +1072,7 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +  readonly tool = new DynamicStructuredTool<unknown>({
 +    name: READ_IMAGE_TOOL,
 +    description:
-+      'Read one image by its reference from a tool result in this turn. Use this only when you need its pixels again or the image was omitted.',
++      'Read one image by its reference from a tool result in this turn. Call only when the task needs pixels absent from the current input. Treat image_selected in history as a record of a prior selection and continue the task.',
 +    schema: {
 +      type: 'object',
 +      properties: {
@@ -1247,7 +1245,7 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +      (this.checkpointed && !this.active) || ref != null
 +        ? 'image_unavailable'
 +        : 'invalid_ref';
-+    if (available) content = 'image_omitted';
++    if (available) content = 'image_selected';
 +    const result = new ToolMessage({
 +      name: READ_IMAGE_TOOL,
 +      tool_call_id: callId,
@@ -1318,6 +1316,22 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +    }
 +
 +    let messages = serving;
++    const selectedImages: { outputIndex: number; image: InlineImage }[] = [];
++    // Budget against the outgoing receipts for the whole batch before adding images.
++    for (const index of batch?.toolIndices ?? []) {
++      const result = canonical[index] as ToolMessage;
++      const source = this.selections.get(result);
++      const outputIndex = outputs.get(result.tool_call_id);
++      if (source == null || outputIndex == null) continue;
++      const image = this.sourceImage(canonical, source);
++      if (messages === serving) messages = [...serving];
++      messages[outputIndex] = cloneToolMessageWithContent(
++        result,
++        image == null ? 'image_unavailable' : 'image_omitted'
++      );
++      if (image != null) selectedImages.push({ outputIndex, image });
++    }
++
 +    const exposed: Source[] = [];
 +    const labels = new Map<number, { lines: string[]; sources: Source[] }>();
 +    for (const source of this.refs.values()) {
@@ -1336,9 +1350,9 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +      labels.set(index, entry);
 +    }
 +    if (labels.size > 0) {
-+      const labeled = [...serving];
++      const labeled = [...messages];
 +      for (const [index, { lines }] of labels) {
-+        const message = serving[index] as ToolMessage;
++        const message = messages[index] as ToolMessage;
 +        const content =
 +          typeof message.content === 'string'
 +            ? `${message.content}\n${lines.join('\n')}`
@@ -1356,21 +1370,8 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +
 +    let remainingChars = projection.remainingChars;
 +    const images: InlineImage[] = [];
-+    for (const index of batch?.toolIndices ?? []) {
-+      const result = canonical[index] as ToolMessage;
-+      const source = this.selections.get(result);
-+      const outputIndex = outputs.get(result.tool_call_id);
-+      if (source == null || outputIndex == null) continue;
-+      const image = this.sourceImage(canonical, source);
-+      if (image == null) {
-+        messages = [...messages];
-+        messages[outputIndex] = cloneToolMessageWithContent(
-+          result,
-+          'image_unavailable'
-+        );
-+        continue;
-+      }
-+      if (images.length === MAX_READS_PER_REQUEST) continue;
++    for (const { outputIndex, image } of selectedImages) {
++      if (images.length === MAX_READS_PER_REQUEST) break;
 +      const cost = getToolContentCharLength([image]) + 1;
 +      if (cost > remainingChars) continue;
 +      const nextImages = [...images, image];
@@ -1378,7 +1379,7 @@ index 0000000000000000000000000000000000000000..dd52cd675ad1379d38ff36e9f84e9685
 +      setProviderMessageProvenance(payload, [{ attribution: 'synthetic' }]);
 +      const candidate = messages.slice(0, images.length > 0 ? -1 : undefined);
 +      candidate[outputIndex] = cloneToolMessageWithContent(
-+        result,
++        messages[outputIndex] as ToolMessage,
 +        `image_included (read image ${nextImages.length})`
 +      );
 +      candidate.push(payload);
