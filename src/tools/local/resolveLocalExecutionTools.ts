@@ -244,16 +244,16 @@ function createLocalExecutionTool(
   config: t.LocalExecutionConfig
 ): t.GenericTool | undefined {
   switch (name) {
-  case Constants.EXECUTE_CODE:
-    return createLocalCodeExecutionTool(config);
-  case Constants.BASH_TOOL:
-    return createLocalBashExecutionTool({ config });
-  case Constants.PROGRAMMATIC_TOOL_CALLING:
-    return createLocalProgrammaticToolCallingTool(config);
-  case Constants.BASH_PROGRAMMATIC_TOOL_CALLING:
-    return createLocalBashProgrammaticToolCallingTool(config);
-  default:
-    return undefined;
+    case Constants.EXECUTE_CODE:
+      return createLocalCodeExecutionTool(config);
+    case Constants.BASH_TOOL:
+      return createLocalBashExecutionTool({ config });
+    case Constants.PROGRAMMATIC_TOOL_CALLING:
+      return createLocalProgrammaticToolCallingTool(config);
+    case Constants.BASH_PROGRAMMATIC_TOOL_CALLING:
+      return createLocalBashProgrammaticToolCallingTool(config);
+    default:
+      return undefined;
   }
 }
 
@@ -419,8 +419,8 @@ export function resolveLocalToolRegistry(args: {
   const registry = new Map(args.toolRegistry ?? []);
   const selectedNames = shouldUseCloudflareSandboxExecution(args.toolExecution)
     ? getSelectedCloudflareCodingToolNames(
-      getCloudflareConfig(args.toolExecution)
-    )
+        getCloudflareConfig(args.toolExecution)
+      )
     : undefined;
   const localSelected =
     selectedNames == null

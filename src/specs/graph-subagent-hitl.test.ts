@@ -107,14 +107,14 @@ class ApprovalModel extends FakeListChatModel {
           tool_call_chunks: [
             ...(this.completedEffects
               ? [
-                {
-                  name: `${owner}_effect`,
-                  args: '{}',
-                  id: 'shared-completed-call',
-                  index: 0,
-                  type: 'tool_call_chunk' as const,
-                },
-              ]
+                  {
+                    name: `${owner}_effect`,
+                    args: '{}',
+                    id: 'shared-completed-call',
+                    index: 0,
+                    type: 'tool_call_chunk' as const,
+                  },
+                ]
               : []),
             {
               name: toolName,
@@ -203,29 +203,29 @@ function harness(
         ...member(id),
         ...(completedEffects
           ? {
-            graphTools: [
-              tool(effects[id], {
-                name: `${id}_effect`,
-                description: 'Complete one effect',
-                schema: z.object({}),
-              }),
-            ],
-          }
+              graphTools: [
+                tool(effects[id], {
+                  name: `${id}_effect`,
+                  description: 'Complete one effect',
+                  schema: z.object({}),
+                }),
+              ],
+            }
           : {}),
         ...(eventDriven
           ? {
-            toolDefinitions: [
-              {
-                name: sessionTools ? Constants.EXECUTE_CODE : `${id}_tool`,
-                description: 'Requires review',
-                parameters: {
-                  type: 'object' as const,
-                  properties: { value: { type: 'string' as const } },
-                  required: ['value'],
+              toolDefinitions: [
+                {
+                  name: sessionTools ? Constants.EXECUTE_CODE : `${id}_tool`,
+                  description: 'Requires review',
+                  parameters: {
+                    type: 'object' as const,
+                    properties: { value: { type: 'string' as const } },
+                    required: ['value'],
+                  },
                 },
-              },
-            ],
-          }
+              ],
+            }
           : {}),
         tools: [
           tool(tools[id], {
@@ -325,34 +325,34 @@ function harness(
       subagentContext,
       ...(eventDriven
         ? {
-          customHandlers: {
-            [GraphEvents.ON_TOOL_EXECUTE]: {
-              async handle(_event, rawData) {
-                const batch = rawData as t.ToolExecuteBatchRequest;
-                eventCalls.push(...batch.toolCalls);
-                batch.resolve(
-                  await Promise.all(
-                    batch.toolCalls.map(async (call) => {
-                      const executor =
+            customHandlers: {
+              [GraphEvents.ON_TOOL_EXECUTE]: {
+                async handle(_event, rawData) {
+                  const batch = rawData as t.ToolExecuteBatchRequest;
+                  eventCalls.push(...batch.toolCalls);
+                  batch.resolve(
+                    await Promise.all(
+                      batch.toolCalls.map(async (call) => {
+                        const executor =
                           call.name === 'left_tool' ||
                           (sessionTools && batch.agentId === 'left')
                             ? leftExecute
                             : rightExecute;
-                      const result = await executor({
-                        value: String(call.args.value),
-                      });
-                      return {
-                        toolCallId: call.id,
-                        content: result,
-                        status: 'success' as const,
-                      };
-                    })
-                  )
-                );
+                        const result = await executor({
+                          value: String(call.args.value),
+                        });
+                        return {
+                          toolCallId: call.id,
+                          content: result,
+                          status: 'success' as const,
+                        };
+                      })
+                    )
+                  );
+                },
               },
             },
-          },
-        }
+          }
         : {}),
       ...(policy === 'none' ? {} : { hooks: hookRegistry }),
       returnContent: true,
@@ -1056,17 +1056,17 @@ describe('graph subagent foreground HITL', () => {
           removed
             ? {}
             : {
-              agentSessions: {
-                left: {
-                  codeSessionKey: partition,
-                  initialSessions: leftSeed,
-                },
-                right: {
-                  codeSessionKey: 'partition-B',
-                  initialSessions: rightSeed,
+                agentSessions: {
+                  left: {
+                    codeSessionKey: partition,
+                    initialSessions: leftSeed,
+                  },
+                  right: {
+                    codeSessionKey: 'partition-B',
+                    initialSessions: rightSeed,
+                  },
                 },
               },
-            },
       };
       const context = source === 'declaration' ? undefined : adapter;
       const run = await h.build(h.graph, undefined, context);
@@ -1286,30 +1286,30 @@ describe('graph subagent foreground HITL', () => {
       expect(h.rightExecute).toHaveBeenCalledTimes(1);
       const files = eventDriven
         ? h.eventCalls.find(
-          (call) =>
-            call.name === Constants.EXECUTE_CODE &&
+            (call) =>
+              call.name === Constants.EXECUTE_CODE &&
               call.codeSessionContext?.files?.some(
                 (file) => file.id === 'fresh-file'
               ) === true
-        )?.codeSessionContext
+          )?.codeSessionContext
         : h.leftExecute.mock.calls[0][1]?.toolCall;
       expect(files).toEqual(
         expect.objectContaining(
           eventDriven
             ? {
-              session_id: 'original-session',
-              files: [
-                expect.objectContaining({ id: 'original-file' }),
-                expect.objectContaining({ id: 'fresh-file' }),
-              ],
-            }
+                session_id: 'original-session',
+                files: [
+                  expect.objectContaining({ id: 'original-file' }),
+                  expect.objectContaining({ id: 'fresh-file' }),
+                ],
+              }
             : {
-              session_id: 'original-session',
-              _injected_files: [
-                expect.objectContaining({ id: 'original-file' }),
-                expect.objectContaining({ id: 'fresh-file' }),
-              ],
-            }
+                session_id: 'original-session',
+                _injected_files: [
+                  expect.objectContaining({ id: 'original-file' }),
+                  expect.objectContaining({ id: 'fresh-file' }),
+                ],
+              }
         )
       );
       expect(original.get(Constants.EXECUTE_CODE)?.files).toHaveLength(1);

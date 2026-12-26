@@ -72,10 +72,10 @@ class IsolatedTaskModel extends FakeListChatModel {
       const task = root
         ? `task-${owner}`
         : ['task-left', 'task-right'].find((candidate) =>
-          args[0].some((message) =>
-            String(message.content).includes(candidate)
-          )
-        );
+            args[0].some((message) =>
+              String(message.content).includes(candidate)
+            )
+          );
       if (owner === 'worker' && task == null)
         throw new Error('Missing child task description');
       yield new ChatGenerationChunk({

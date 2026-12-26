@@ -271,10 +271,10 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
     const cachedToolConfig =
       this.promptCache === true && supportsBedrockToolCache(this.cacheModelId)
         ? insertBedrockToolCachePoint(
-          baseToolConfig,
-          true,
-          resolveBedrockPromptCacheTtl(this.promptCacheTtl, this.cacheModelId)
-        )
+            baseToolConfig,
+            true,
+            resolveBedrockPromptCacheTtl(this.promptCacheTtl, this.cacheModelId)
+          )
         : baseToolConfig;
     /** Inserted first all the same: the insert also strips the tools' cache markers. */
     const toolConfig =
@@ -611,7 +611,7 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
       const enrichChunk = this.enrichChunk.bind(this);
       const source = (async function* (): AsyncGenerator<
         SmoothItem<BedrockEmittedChunk>
-        > {
+      > {
         let sawEvent = false;
         for await (const event of stream) {
           sawEvent = true;

@@ -89,6 +89,7 @@ import { omitImageBlocks, omitArtifactImages } from '@/messages/vision';
 import { markStableInstructions } from '@/messages/stableInstructions';
 import { markProviderTextInput } from '@/protection/providerTextInput';
 import { resolveServingToolFiles } from '@/llm/toolFileDestination';
+import { CODE_INTERNAL_FILE_GUIDANCE } from '@/tools/codeGuidance';
 import { buildSummaryCarrierText } from '@/summarization/shared';
 import { createSchemaOnlyTools } from '@/tools/schema';
 import { apportionTokenCounts } from '@/utils/tokens';
@@ -964,6 +965,7 @@ export class AgentContext {
     const showGroupLabels = groups.length > 1;
     return (
       '\n\n## Programmatic Tool Calling' +
+      `\n\n${CODE_INTERNAL_FILE_GUIDANCE}` +
       groups
         .map(
           ({ tools, capabilities, label }) =>
@@ -996,10 +998,10 @@ export class AgentContext {
     const directOnlyBoundary =
       directOnlyToolNames.length > 0
         ? `\nCall these tools directly; never list them in the \`tool_manifest\` or reference them inside ${programmaticRunnerNames}: ${directOnlyToolNames
-          .map((name) => `\`${name}\``)
-          .join(
-            ', '
-          )}. Every ${programmaticRunnerNames} call must include a \`tool_manifest\` containing the registered names or sandbox names used by its code; the manifest is validated before execution starts.`
+            .map((name) => `\`${name}\``)
+            .join(
+              ', '
+            )}. Every ${programmaticRunnerNames} call must include a \`tool_manifest\` containing the registered names or sandbox names used by its code; the manifest is validated before execution starts.`
         : '';
     const runtimes = new Set(
       programmaticTools.flatMap((tool) => tool.runtimes)

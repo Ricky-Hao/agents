@@ -258,9 +258,9 @@ export function restoreToolReplayConfigs(
   for (const pending of interrupts) {
     const restored: ToolReplayConfig &
       NonNullable<RunnableConfig['configurable']> = {
-        user_id: configurable.user_id,
-        thread_id: configurable.thread_id,
-      };
+      user_id: configurable.user_id,
+      thread_id: configurable.thread_id,
+    };
     restoreToolReplayConfig(restored, pending.id, pending.value);
     rebindToolBatchReplayScope(
       restored,
@@ -746,9 +746,9 @@ export async function attachToolBatchReplayState(
     ...(inline
       ? publicPayload
       : {
-        [TOOL_BATCH_WRAPPER_KEY]: 1,
-        [TOOL_BATCH_PAYLOAD_KEY]: publicPayload,
-      }),
+          [TOOL_BATCH_WRAPPER_KEY]: 1,
+          [TOOL_BATCH_PAYLOAD_KEY]: publicPayload,
+        }),
     [TOOL_BATCH_REPLAY_KEY]: {
       version: 1,
       approvalOwner,
@@ -805,8 +805,8 @@ export async function restoreToolBatchReplayState(
             )?.codeSessionBaseline;
             const baselineNames = Array.isArray(codeSessionBaseline)
               ? codeSessionBaseline.map((pair) =>
-                Array.isArray(pair) ? pair[0] : undefined
-              )
+                  Array.isArray(pair) ? pair[0] : undefined
+                )
               : [];
             if (
               result == null ||
@@ -845,11 +845,11 @@ export async function restoreToolBatchReplayState(
             seen.add(entry[0]);
             const output = isSavedCommand(result.output)
               ? new Command({
-                update: result.output.update,
-                goto: result.output.goto,
-                graph: result.output.graph,
-                resume: result.output.resume,
-              })
+                  update: result.output.update,
+                  goto: result.output.goto,
+                  graph: result.output.graph,
+                  resume: result.output.resume,
+                })
               : result.output;
             return [
               entry[0],

@@ -443,7 +443,8 @@ async function summarizationFlow(privacy: Privacy): Promise<void> {
       agents: [
         {
           ...member('parent', CANARY.system),
-          maxContextTokens: 340,
+          // The fork carrier must fit after compaction, while the original turns must overflow.
+          maxContextTokens: 400,
           summarizationEnabled: true,
           summarizationConfig: {
             prompt: CANARY.summaryPrompt,

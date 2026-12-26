@@ -136,7 +136,7 @@ function deepCloneContent<T extends string | MessageContentComplex[]>(
     return content;
   }
   if (Array.isArray(content)) {
-    return content.map((block) => {
+    return content.map((block: unknown) => {
       if (typeof block !== 'object' || block == null || isProxy(block)) {
         return block;
       }
@@ -795,7 +795,7 @@ export function addCacheControlToStablePrefixMessages<
  */
 function hasAnthropicCacheControl(content: MessageContentComplex[]): boolean {
   for (let i = 0; i < content.length; i++) {
-    const block = content[i];
+    const block: unknown = content[i];
     if (typeof block !== 'object' || block == null || isProxy(block)) {
       continue;
     }

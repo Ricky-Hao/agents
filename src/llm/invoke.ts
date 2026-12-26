@@ -839,9 +839,9 @@ export async function attemptInvoke(
       ...(modelId == null
         ? {}
         : {
-          [Constants.INVOKED_MODEL]: modelId,
-          model: modelId,
-        }),
+            [Constants.INVOKED_MODEL]: modelId,
+            model: modelId,
+          }),
       /**
        * One `attemptInvoke` call is one model attempt; primary, fallback,
        * and retry attempts within a node otherwise share the same langgraph
@@ -1049,8 +1049,8 @@ async function attemptInvokeBody(
       provider,
       captureRunId: captureModelRunId
         ? (runId: string): void => {
-          sealedRunId ??= runId;
-        }
+            sealedRunId ??= runId;
+          }
         : undefined,
     });
   }
@@ -1104,12 +1104,12 @@ async function attemptInvokeBody(
       restartController == null
         ? invocationConfig
         : {
-          ...invocationConfig,
-          signal: composeAbortSignals(
-            invocationConfig.signal,
-            restartController.signal
-          ),
-        };
+            ...invocationConfig,
+            signal: composeAbortSignals(
+              invocationConfig.signal,
+              restartController.signal
+            ),
+          };
     const restartGraceMs = resolveRestartGraceMs(
       context?.preemption?.restartGraceMs
     );
@@ -1967,12 +1967,12 @@ export async function tryFallbackProviders({
         fbModelName == null
           ? config
           : {
-            ...config,
-            metadata: {
-              ...(config?.metadata ?? {}),
-              [Constants.INVOKED_MODEL]: fbModelName,
-            },
-          };
+              ...config,
+              metadata: {
+                ...(config?.metadata ?? {}),
+                [Constants.INVOKED_MODEL]: fbModelName,
+              },
+            };
       const preparationInput = {
         model: fbModel as t.ChatModel,
         messages,
@@ -2069,8 +2069,8 @@ export async function tryFallbackProviders({
         maxContextTokens: fb.maxContextTokens,
         ...(overflowContext?.provider === fb.provider
           ? {
-            estimatedPromptTokens: overflowContext.estimatedPromptTokens,
-          }
+              estimatedPromptTokens: overflowContext.estimatedPromptTokens,
+            }
           : {}),
       };
       if (isOverflow(e, fallbackOverflowContext)) {

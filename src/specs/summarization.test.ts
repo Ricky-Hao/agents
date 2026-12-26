@@ -53,7 +53,7 @@ function createSpies(): {
   onRunStepSpy: jest.Mock;
   onSummarizeStartSpy: jest.Mock;
   onSummarizeCompleteSpy: jest.Mock;
-  } {
+} {
   return {
     onMessageDeltaSpy: jest.fn(),
     onRunStepSpy: jest.fn(),
@@ -795,7 +795,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
     let { run, contentParts } = await createRun();
     await runTurn(
       { run, conversationHistory },
-      'Hi! Let\'s do some math. What is 12345 * 6789? Use the calculator please.',
+      "Hi! Let's do some math. What is 12345 * 6789? Use the calculator please.",
       streamConfig
     );
     logTurn('T1', conversationHistory, `parts=${contentParts.length}`);
