@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "upstream": {
-    "ref": "v4.2.11",
-    "commit": "690865f925800990bc8941e15fe93741b3cbd626"
+    "ref": "v4.2.41",
+    "commit": "dd01492f02674e7b9bf8f7e8491f9caa7edc8ac5"
   },
   "patches": [
     {
@@ -145,6 +145,9 @@
       "jest": [
         "src/decisions/decisions.test.ts",
         "src/specs/langfuse-callbacks.test.ts",
+        "src/specs/langfuse-privacy-runs.test.ts",
+        "src/graphs/acceptedModelResponse.test.ts",
+        "src/tools/__tests__/ProgrammaticPlainExecution.test.ts",
         "src/specs/langfuse-routing.integration.test.ts"
       ]
     },

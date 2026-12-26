@@ -1,5 +1,5 @@
 diff --git a/AGENTS.md b/AGENTS.md
-index 5d80537d786aa71901a6f97133ab3945b7497b99..5540f2660898dc25be397320e9d11e8d241f6161 100644
+index 6887447d1d94b369343fa07123b4a464d3f3f5d8..36a6e8f4fb6f3aa08e17c705ac5b3d60ec0b027e 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -1,4 +1,50 @@
@@ -332,11 +332,24 @@ index e39e6fa0b5fecbaa37d269cca0d734f8a2729314..98afb95ab5ed8ea179370545016517fa
    });
  
    it('bounds synchronous request preparation even when a state getter throws', async () => {
+diff --git a/src/graphs/acceptedModelResponse.test.ts b/src/graphs/acceptedModelResponse.test.ts
+index c74a4cac799d78ee57eadf33ceef2fd174cd637e..e148671513c5411806ff925ecd0c4be0fc825d78 100644
+--- a/src/graphs/acceptedModelResponse.test.ts
++++ b/src/graphs/acceptedModelResponse.test.ts
+@@ -301,7 +301,7 @@ describe('tool calls that LangChain works out on first read', () => {
+     new AIMessageChunk({
+       content: '',
+       tool_call_chunks: [
+-        { type: 'tool_call_chunk', index: 0, id, name: id && 'lookup', args },
++        { type: 'tool_call_chunk', index: 0, id, name: id == null || id === '' ? id : 'lookup', args },
+       ],
+     });
+   const fields = ['tool_calls', 'invalid_tool_calls'] as const;
 diff --git a/src/langfuse.ts b/src/langfuse.ts
-index e01de454b06107446a9e59d2c7c08ddeeee76fd5..ba324fb1f7981954325ad270c4c0139ff659f455 100644
+index cc7dd40fc7fd42df8fac44e0f257bb81aa05474c..ce23683dbee6e8a9fba0923f4c49a6b736853fe1 100644
 --- a/src/langfuse.ts
 +++ b/src/langfuse.ts
-@@ -371,10 +371,10 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
+@@ -445,10 +445,10 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
        ...handlerParams,
        ...(inheritTraceIdentity === true
          ? {
@@ -351,7 +364,7 @@ index e01de454b06107446a9e59d2c7c08ddeeee76fd5..ba324fb1f7981954325ad270c4c0139f
          : {}),
      });
      this.langfuse = langfuse;
-@@ -513,9 +513,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
+@@ -587,9 +587,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
        : currentContext;
      const activeContext = isDetachedRun
        ? detachForeignAmbientSpan(
@@ -364,7 +377,7 @@ index e01de454b06107446a9e59d2c7c08ddeeee76fd5..ba324fb1f7981954325ad270c4c0139f
        : parentedContext;
      const scoped = (): T =>
        withLangfuseRuntimeScope(
-@@ -576,9 +576,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
+@@ -650,9 +650,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
      return otelContext.with(cleanContext, () =>
        hasIdentity
          ? propagateAttributes(
@@ -378,10 +391,10 @@ index e01de454b06107446a9e59d2c7c08ddeeee76fd5..ba324fb1f7981954325ad270c4c0139f
      );
    }
 diff --git a/src/prompts/activityLabel.ts b/src/prompts/activityLabel.ts
-index 315998dd39cb1b38a0dc29ef4a136009ea73be0c..077d40ab00b9b0c5601b6511347ea24e047dea80 100644
+index a55e39ba1cab1ac5453bbefb659072836091e8ef..cff2ad05ab1e702ffb239f2988d955f197129f8d 100644
 --- a/src/prompts/activityLabel.ts
 +++ b/src/prompts/activityLabel.ts
-@@ -97,7 +97,9 @@ function serializeForLabel(value: unknown, limit: number): string {
+@@ -147,7 +147,9 @@ function serializeForLabel(value: unknown, limit: number): string {
    }
    let budget = limit * 4;
    try {
@@ -391,7 +404,7 @@ index 315998dd39cb1b38a0dc29ef4a136009ea73be0c..077d40ab00b9b0c5601b6511347ea24e
        JSON.stringify(value, (_key, nested: unknown) => {
          if (budget <= 0) {
            throw ABORT_SERIALIZATION;
-@@ -382,6 +384,7 @@ export function buildActivityPhaseLabelPrompt({
+@@ -432,6 +434,7 @@ export function buildActivityPhaseLabelPrompt({
        return `${index + 1}. ${status}${evidence.length > 0 ? `: ${evidence.join('; ')}` : ''}`;
      });
  
@@ -416,11 +429,25 @@ index 8c289b0cf4b6a58ec337a53fe88d55d22697027b..62c3d99bc3bd881acfcb0335035d6d03
        });
        expect(output.generations[0][0]).toBe(generation);
        expect(message.content).toBe('hello');
+diff --git a/src/specs/langfuse-privacy-runs.test.ts b/src/specs/langfuse-privacy-runs.test.ts
+index 5bbd2c05cc39288873b8b6ee864dcd9bf0e3ad8a..80e63e4eeb675728c39cc47683ce809b5a47d9ac 100644
+--- a/src/specs/langfuse-privacy-runs.test.ts
++++ b/src/specs/langfuse-privacy-runs.test.ts
+@@ -443,7 +443,8 @@ async function summarizationFlow(privacy: Privacy): Promise<void> {
+       agents: [
+         {
+           ...member('parent', CANARY.system),
+-          maxContextTokens: 340,
++          // The fork carrier must fit after compaction, while the original turns must overflow.
++          maxContextTokens: 400,
+           summarizationEnabled: true,
+           summarizationConfig: {
+             prompt: CANARY.summaryPrompt,
 diff --git a/src/specs/langfuse-routing.integration.test.ts b/src/specs/langfuse-routing.integration.test.ts
-index 288730bde6d49d0098604ae22f38e060389f651e..5608cf22dea23e615d97cdc12635b22501b7ce39 100644
+index 76319303390754f72c291b0a101ccdf95180cbd9..734fb9a9368ddb61bc5524ad8c2e8d6f21a20d82 100644
 --- a/src/specs/langfuse-routing.integration.test.ts
 +++ b/src/specs/langfuse-routing.integration.test.ts
-@@ -1212,11 +1212,11 @@ describe('Langfuse per-run routing integration', () => {
+@@ -1596,11 +1596,11 @@ describe('Langfuse per-run routing integration', () => {
          async (input): Promise<StopHookOutput> =>
            input.continuationCount === 0
              ? {
@@ -437,3 +464,25 @@ index 288730bde6d49d0098604ae22f38e060389f651e..5608cf22dea23e615d97cdc12635b225
              : { decision: 'continue' },
        ],
      });
+diff --git a/src/tools/__tests__/ProgrammaticPlainExecution.test.ts b/src/tools/__tests__/ProgrammaticPlainExecution.test.ts
+index b44d69d747feb97d15e664984ca1656ef77078c2..a37e8753e83005846c61d21e61bcbaaffa9e021b 100644
+--- a/src/tools/__tests__/ProgrammaticPlainExecution.test.ts
++++ b/src/tools/__tests__/ProgrammaticPlainExecution.test.ts
+@@ -39,7 +39,7 @@ jest.mock('node-fetch', () => ({
+ 
+     if (url.endsWith('/exec/programmatic')) {
+       if (
+-        !body.continuation_token &&
++        (body.continuation_token == null || body.continuation_token === '') &&
+         (!Array.isArray(body.tools) || body.tools.length === 0)
+       ) {
+         return {
+@@ -49,7 +49,7 @@ jest.mock('node-fetch', () => ({
+             '{"error":"Missing required field: tools (must be a non-empty array)"}',
+         };
+       }
+-      if (body.code?.includes('exercise_inner_approval')) {
++      if (body.code?.includes('exercise_inner_approval') === true) {
+         return {
+           ok: true,
+           json: async () => ({

@@ -1,42 +1,16 @@
 diff --git a/src/agents/AgentContext.ts b/src/agents/AgentContext.ts
-index b7e7895e0864bb1998198c4cf35c8254e0e15d1a..fdd39b3e56f76a69cb90d5b357e735b0ea296a0c 100644
+index e7ccdd98cb5a595c9829550eefff10dc53078e4d..e1288317bde256dea6e0230a018d21736d9de919 100644
 --- a/src/agents/AgentContext.ts
 +++ b/src/agents/AgentContext.ts
-@@ -62,6 +62,7 @@ import { snapshotCompactionSemanticIndex } from '@/summarization/semanticIndex';
- import { normalizeToPythonIdentifier } from '@/tools/ProgrammaticToolCalling';
- import { createExactTokenCountCache } from '@/llm/contextPressureMeter';
+@@ -89,6 +89,7 @@ import { omitImageBlocks, omitArtifactImages } from '@/messages/vision';
+ import { markStableInstructions } from '@/messages/stableInstructions';
  import { markProviderTextInput } from '@/protection/providerTextInput';
+ import { resolveServingToolFiles } from '@/llm/toolFileDestination';
 +import { CODE_INTERNAL_FILE_GUIDANCE } from '@/tools/codeGuidance';
  import { buildSummaryCarrierText } from '@/summarization/shared';
  import { createSchemaOnlyTools } from '@/tools/schema';
  import { apportionTokenCounts } from '@/utils/tokens';
-@@ -176,9 +177,9 @@ export class AgentContext {
-       compactionSemanticIndex == null
-         ? agentConfig
-         : {
--          ...agentConfig,
--          compactionSemanticIndex: agentContext.compactionSemanticIndex,
--        };
-+            ...agentConfig,
-+            compactionSemanticIndex: agentContext.compactionSemanticIndex,
-+          };
-     agentContext.subagentConfigs = subagentConfigs;
-     agentContext.maxSubagentDepth = maxSubagentDepth;
-     /**
-@@ -478,7 +479,11 @@ export class AgentContext {
-   private correctedContextBudgetMode?: t.ContextBudgetMode;
- 
-   get summarizationBudgetMode(): t.ContextBudgetMode {
--    return this.correctedContextBudgetMode ?? this.summarizationConfig?.contextBudgetMode ?? 'input';
-+    return (
-+      this.correctedContextBudgetMode ??
-+      this.summarizationConfig?.contextBudgetMode ??
-+      'input'
-+    );
-   }
-   /**
-    * Prompt size, normalized into the local counter's uncalibrated units, at
-@@ -648,6 +653,7 @@ export class AgentContext {
+@@ -964,6 +965,7 @@ export class AgentContext {
      const showGroupLabels = groups.length > 1;
      return (
        '\n\n## Programmatic Tool Calling' +
@@ -44,7 +18,7 @@ index b7e7895e0864bb1998198c4cf35c8254e0e15d1a..fdd39b3e56f76a69cb90d5b357e735b0
        groups
          .map(
            ({ tools, capabilities, label }) =>
-@@ -680,10 +686,10 @@ export class AgentContext {
+@@ -996,10 +998,10 @@ export class AgentContext {
      const directOnlyBoundary =
        directOnlyToolNames.length > 0
          ? `\nCall these tools directly; never list them in the \`tool_manifest\` or reference them inside ${programmaticRunnerNames}: ${directOnlyToolNames
@@ -59,97 +33,11 @@ index b7e7895e0864bb1998198c4cf35c8254e0e15d1a..fdd39b3e56f76a69cb90d5b357e735b0
          : '';
      const runtimes = new Set(
        programmaticTools.flatMap((tool) => tool.runtimes)
-@@ -1061,45 +1067,47 @@ export class AgentContext {
-         : 0;
-     }
- 
--    return markProviderTextInput(RunnableLambda.from((messages: BaseMessage[]) => {
--      const prefix: BaseMessage[] = systemMessage ? [systemMessage] : [];
--
--      // Build the non-system portion (summary + conversation), then apply
--      // cache markers separately so addCacheControl doesn't strip the
--      // SystemMessage's own cache_control breakpoint set above.
--      const hasSummaryBody =
--        this._summaryLocation === 'user_message' &&
--        this.summaryText != null &&
--        this.summaryText !== '';
--
--      const bodyWithSummary =
--        hasSummaryBody && promptCacheProvider == null
--          ? [this.buildSummaryHumanMessage(promptCacheProvider), ...messages]
--          : messages;
--      const dynamicTail = this.buildPromptCacheDynamicTail({
--        dynamicInstructions,
--        hasSummaryBody,
--        promptCacheProvider,
--        shouldMoveDynamicInstructions,
--      });
--      let body = this.buildBodyWithPromptCacheDynamicTail(
--        bodyWithSummary,
--        dynamicTail,
--        promptCacheProvider
--      );
--
--      if (
--        promptCacheProvider != null &&
--        dynamicTail.length === 0 &&
--        body.length >= 2
--      ) {
--        body = addTailCacheControl(
--          body,
--          this.getPromptCacheTtl(promptCacheProvider)
-+    return markProviderTextInput(
-+      RunnableLambda.from((messages: BaseMessage[]) => {
-+        const prefix: BaseMessage[] = systemMessage ? [systemMessage] : [];
-+
-+        // Build the non-system portion (summary + conversation), then apply
-+        // cache markers separately so addCacheControl doesn't strip the
-+        // SystemMessage's own cache_control breakpoint set above.
-+        const hasSummaryBody =
-+          this._summaryLocation === 'user_message' &&
-+          this.summaryText != null &&
-+          this.summaryText !== '';
-+
-+        const bodyWithSummary =
-+          hasSummaryBody && promptCacheProvider == null
-+            ? [this.buildSummaryHumanMessage(promptCacheProvider), ...messages]
-+            : messages;
-+        const dynamicTail = this.buildPromptCacheDynamicTail({
-+          dynamicInstructions,
-+          hasSummaryBody,
-+          promptCacheProvider,
-+          shouldMoveDynamicInstructions,
-+        });
-+        let body = this.buildBodyWithPromptCacheDynamicTail(
-+          bodyWithSummary,
-+          dynamicTail,
-+          promptCacheProvider
-         );
--      }
--      return [...prefix, ...body];
--    })).withConfig({ runName: 'prompt' });
-+
-+        if (
-+          promptCacheProvider != null &&
-+          dynamicTail.length === 0 &&
-+          body.length >= 2
-+        ) {
-+          body = addTailCacheControl(
-+            body,
-+            this.getPromptCacheTtl(promptCacheProvider)
-+          );
-+        }
-+        return [...prefix, ...body];
-+      })
-+    ).withConfig({ runName: 'prompt' });
-   }
- 
-   private buildSummaryHumanMessage(
 diff --git a/src/agents/__tests__/AgentContext.test.ts b/src/agents/__tests__/AgentContext.test.ts
-index abbe47cdde5978d46e1272f746681f70e842e1df..e620b0edb3bf8c6f7fc9e4886357dfbf116be2b5 100644
+index 1fbc0fccd80a447a22e156f27fc32da3ea02abf2..d02c91dad48a7be575666f63085a0c6f9001a3c5 100644
 --- a/src/agents/__tests__/AgentContext.test.ts
 +++ b/src/agents/__tests__/AgentContext.test.ts
-@@ -1141,6 +1141,42 @@ describe('AgentContext', () => {
+@@ -1839,6 +1839,42 @@ describe('AgentContext', () => {
        expect(result[0].content).toBe('Base');
      });
  
@@ -193,7 +81,7 @@ index abbe47cdde5978d46e1272f746681f70e842e1df..e620b0edb3bf8c6f7fc9e4886357dfbf
        const toolRegistry: t.LCToolRegistry = new Map([
          [
 diff --git a/src/tools/BashExecutor.ts b/src/tools/BashExecutor.ts
-index b5a0633bc143543cf7f292913b2d9b0c43c856a4..84e626d47b9f46f403843cc83a697b9e39fc9169 100644
+index e38f2a04426f18b05b80bf67a64d3168fc7d3aa6..9f460ea5e67486ec18dbb9905878f7400e7befbc 100644
 --- a/src/tools/BashExecutor.ts
 +++ b/src/tools/BashExecutor.ts
 @@ -27,6 +27,10 @@ import {
@@ -254,7 +142,7 @@ index b5a0633bc143543cf7f292913b2d9b0c43c856a4..84e626d47b9f46f403843cc83a697b9e
    return {
      ...BashExecutionToolSchema,
 diff --git a/src/tools/BashProgrammaticToolCalling.ts b/src/tools/BashProgrammaticToolCalling.ts
-index f44ca15377519dee2a4253a2c993a6b2169c9711..ef1a350e7d467692039bbfcc6fc5335e23023a6b 100644
+index ff8e7580d0e2c5fad4d4cac39aecd1835ff9322d..61d5c8a31e3ce90b43eea0ae84435a64caf146d0 100644
 --- a/src/tools/BashProgrammaticToolCalling.ts
 +++ b/src/tools/BashProgrammaticToolCalling.ts
 @@ -32,6 +32,10 @@ import {
@@ -357,7 +245,7 @@ index f44ca15377519dee2a4253a2c993a6b2169c9711..ef1a350e7d467692039bbfcc6fc5335e
  const CODE_PARAM_DESCRIPTION = `Bash code that calls tools programmatically. Tools are available as bash functions.
  
 diff --git a/src/tools/CodeExecutor.ts b/src/tools/CodeExecutor.ts
-index a5ad70f733380bbe508f9bf92ca571faf1c78822..513a51904d114f21de8340d32f0485eac8e4b2df 100644
+index d203f29bc32865989af13dbe369af325802c73c1..5f5b3e2f88d19af0e2442b410fbf0c1191e1b494 100644
 --- a/src/tools/CodeExecutor.ts
 +++ b/src/tools/CodeExecutor.ts
 @@ -18,6 +18,7 @@ import {
@@ -413,10 +301,10 @@ index a5ad70f733380bbe508f9bf92ca571faf1c78822..513a51904d114f21de8340d32f0485ea
  export function buildCodeExecutionToolSchema(opts?: {
    statefulSessions?: boolean;
 diff --git a/src/tools/ProgrammaticToolCalling.ts b/src/tools/ProgrammaticToolCalling.ts
-index e4d57811f0cecdff504bf5e03cf931d3dc30d245..3be326a5b05d08cb2c6bb2265f284dd839c50dcf 100644
+index c9d8e6ae27b852f03ec9dcef444ba44624dbace7..0dc55aa75a4cfe988f109d2c992f1ad0616c1ecf 100644
 --- a/src/tools/ProgrammaticToolCalling.ts
 +++ b/src/tools/ProgrammaticToolCalling.ts
-@@ -54,6 +54,7 @@ import {
+@@ -55,6 +55,7 @@ import {
    logCodeApiDiagnostic,
  } from '@/tools/diagnostics';
  import { appendExecutionArtifactFileSummary } from './CodeSessionFileSummary';
@@ -424,7 +312,7 @@ index e4d57811f0cecdff504bf5e03cf931d3dc30d245..3be326a5b05d08cb2c6bb2265f284dd8
  import { normalizeProgrammaticToolResponse } from './response';
  import { resolveFetchProxyAgent } from '@/utils/proxy';
  import { Constants } from '@/common';
-@@ -84,6 +85,7 @@ const CORE_RULES = `Rules:
+@@ -85,6 +86,7 @@ const CORE_RULES = `Rules:
  - Tool results are decoded Python values (dict/list/str)
  - Only print() output returns to the model
  - ${CODE_ARTIFACT_PATH_GUIDANCE}
@@ -433,18 +321,18 @@ index e4d57811f0cecdff504bf5e03cf931d3dc30d245..3be326a5b05d08cb2c6bb2265f284dd8
  
  const ADDITIONAL_RULES =
 diff --git a/src/tools/__tests__/BashExecutor.test.ts b/src/tools/__tests__/BashExecutor.test.ts
-index 59e9b17d8e00238ddba9628c1580db92d059f985..e7058a08d8da06688e0ca7ba5b83981e3ddebb75 100644
+index e58c03d8e8826b313c849b0b68d1ed1c5925cae4..55e939a003c20d39f55c1e818e08bdeb8940d2a8 100644
 --- a/src/tools/__tests__/BashExecutor.test.ts
 +++ b/src/tools/__tests__/BashExecutor.test.ts
-@@ -4,6 +4,7 @@ import {
-   BashToolOutputReferencesGuide,
+@@ -26,6 +26,7 @@ import {
    StatefulBashExecutionToolDescription,
    buildBashExecutionToolDescription,
+   createBashExecutionTool,
 +  buildBashExecutionToolSchema,
  } from '../BashExecutor';
  import { CODE_ARTIFACT_PATH_GUIDANCE } from '../CodeExecutor';
  
-@@ -26,9 +27,45 @@ describe('buildBashExecutionToolDescription', () => {
+@@ -48,9 +49,45 @@ describe('buildBashExecutionToolDescription', () => {
      expect(BashExecutionToolDescription).toContain(
        'Failed executions register nothing'
      );
@@ -491,16 +379,7 @@ index 59e9b17d8e00238ddba9628c1580db92d059f985..e7058a08d8da06688e0ca7ba5b83981e
    it('appends the tool-output references guide when enabled', () => {
      const composed = buildBashExecutionToolDescription({
        enableToolOutputReferences: true,
-@@ -48,7 +85,7 @@ describe('buildBashExecutionToolDescription', () => {
-      * rediscover it.
-      */
-     expect(BashToolOutputReferencesGuide).toContain('heredoc');
--    expect(BashToolOutputReferencesGuide).toContain('<< \'EOF\'');
-+    expect(BashToolOutputReferencesGuide).toMatch(/<< 'EOF'/);
-   });
- 
-   it('describes rejection of unknown keys and the literal escape', () => {
-@@ -117,15 +154,28 @@ describe('buildBashExecutionToolDescription', () => {
+@@ -126,16 +163,29 @@ describe('buildBashExecutionToolDescription', () => {
      });
    });
  
@@ -536,6 +415,7 @@ index 59e9b17d8e00238ddba9628c1580db92d059f985..e7058a08d8da06688e0ca7ba5b83981e
 +    );
    });
  });
+ 
 diff --git a/src/tools/__tests__/CodeApiAuthHeaders.test.ts b/src/tools/__tests__/CodeApiAuthHeaders.test.ts
 index eb0e1e9eb6af1577dc3ab04ae3dd940d6399ebf6..b96ba6c44f395edd75c45202f93a568f4d642291 100644
 --- a/src/tools/__tests__/CodeApiAuthHeaders.test.ts
@@ -555,7 +435,7 @@ index eb0e1e9eb6af1577dc3ab04ae3dd940d6399ebf6..b96ba6c44f395edd75c45202f93a568f
  
    it('routes bash tools by trusted per-agent profile', async () => {
 diff --git a/src/tools/__tests__/CodeExecutor.stateful.test.ts b/src/tools/__tests__/CodeExecutor.stateful.test.ts
-index 342e79ec6e4efe30a24f4f82e261516bfda7ab44..f53f40fbbfea26dd625cabc718739d58ea40583c 100644
+index 6e837b1b25196e15ace7d05356455d4fc49edd6d..4cf3984923b63ddf2c9281382413420950ecf41b 100644
 --- a/src/tools/__tests__/CodeExecutor.stateful.test.ts
 +++ b/src/tools/__tests__/CodeExecutor.stateful.test.ts
 @@ -64,11 +64,53 @@ describe('CodeExecutor stateful description', () => {
@@ -614,10 +494,10 @@ index 342e79ec6e4efe30a24f4f82e261516bfda7ab44..f53f40fbbfea26dd625cabc718739d58
  
  describe('CodeExecutor runtime_session_hint wire field', () => {
 diff --git a/src/tools/__tests__/ProgrammaticToolCalling.test.ts b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
-index 7756804171ca97b021cec498186f228dcefb625b..ce1406edc6958b6c909039aa722046905deb9eba 100644
+index 508255f4627927469d42e265a311c5d3c9ea7a7d..94921a64d4f7a2ba41e0c4c39530a7968d72d7d9 100644
 --- a/src/tools/__tests__/ProgrammaticToolCalling.test.ts
 +++ b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
-@@ -53,6 +53,55 @@ describe('ProgrammaticToolCalling', () => {
+@@ -56,6 +56,55 @@ describe('ProgrammaticToolCalling', () => {
        );
      });
  
@@ -673,7 +553,7 @@ index 7756804171ca97b021cec498186f228dcefb625b..ce1406edc6958b6c909039aa72204690
      it('explains bash inner-tool stdout shape', () => {
        const schema = createBashProgrammaticToolCallingSchema();
        const description = schema.properties.code.description;
-@@ -64,11 +113,60 @@ describe('ProgrammaticToolCalling', () => {
+@@ -67,11 +116,60 @@ describe('ProgrammaticToolCalling', () => {
        expect(description).toContain('only for JSON-string fields');
        expect(description).toContain('raw=$(tool');
        expect(description).toContain('direct tool > file may be empty');

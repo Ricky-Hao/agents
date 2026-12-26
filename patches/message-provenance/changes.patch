@@ -1,8 +1,8 @@
 diff --git a/src/llm/anthropic/index.ts b/src/llm/anthropic/index.ts
-index b3ec0bca1512b230c233d424ea279ff5090d94c6..99a5bf803c0d6f52d8cdb13af629d931a449479a 100644
+index b99a00fea2a73b7805d95d0b67b3a29f03d9a609..1ba298ed61fa03fe01ec2f61d511a9b035440d1e 100644
 --- a/src/llm/anthropic/index.ts
 +++ b/src/llm/anthropic/index.ts
-@@ -701,7 +701,7 @@ export class CustomAnthropic extends ChatAnthropicMessages {
+@@ -870,7 +870,7 @@ export class CustomAnthropic extends ChatAnthropicMessages {
  
      const source = (async function* (): AsyncGenerator<
        SmoothItem<AnthropicEmittedChunk>
@@ -11,7 +11,7 @@ index b3ec0bca1512b230c233d424ea279ff5090d94c6..99a5bf803c0d6f52d8cdb13af629d931
        for await (const data of stream) {
          const result = _makeMessageChunkFromAnthropicEvent(
            data as Anthropic.Beta.Messages.BetaRawMessageStreamEvent,
-@@ -765,8 +765,8 @@ export class CustomAnthropic extends ChatAnthropicMessages {
+@@ -938,8 +938,8 @@ export class CustomAnthropic extends ChatAnthropicMessages {
              const chunkForPiece =
                !piece.isFirst && cloned.usage_metadata != null
                  ? new AIMessageChunk(
@@ -23,10 +23,10 @@ index b3ec0bca1512b230c233d424ea279ff5090d94c6..99a5bf803c0d6f52d8cdb13af629d931
              return toEmittedChunk(piece.text, chunkForPiece);
            },
 diff --git a/src/llm/anthropic/utils/message_inputs.ts b/src/llm/anthropic/utils/message_inputs.ts
-index 349c21d0e3bf41aef7e7abce0d423a1bf2bca920..c340700e9ed8caa3c2b4489d17ff31eeec37506e 100644
+index 3ab78f1b450cb529bdc801d710752fafb6344415..760b2bbf89028b6ec4f887a26081f018451d4d4d 100644
 --- a/src/llm/anthropic/utils/message_inputs.ts
 +++ b/src/llm/anthropic/utils/message_inputs.ts
-@@ -151,6 +151,10 @@ export function normalizeAnthropicToolCallId(
+@@ -147,6 +147,10 @@ export function normalizeAnthropicToolCallId(
    return `${sanitized.slice(0, prefixMaxLength)}_${hash}`;
  }
  
@@ -37,25 +37,32 @@ index 349c21d0e3bf41aef7e7abce0d423a1bf2bca920..c340700e9ed8caa3c2b4489d17ff31ee
  /**
   * Lift any `cache_control` off the inner blocks of a tool result onto the
   * `tool_result` block itself. Anthropic documents the top-level
-@@ -168,7 +172,7 @@ function hoistToolResultCacheControl(
+@@ -163,10 +167,9 @@ function hoistToolResultCacheControl(
+     return { content, cacheControl: undefined };
    }
    let cacheControl: unknown;
-   const stripped = content.map((block) => {
+-  const stripped = content.map((part) => {
+-    const block = part as MessageContentComplex | null;
 -    if (typeof block !== 'object' || block == null || isProxy(block)) {
+-      return part;
++  const stripped = content.map((block) => {
 +    if (!isContentObject(block)) {
-       return block;
++      return block;
      }
      try {
-@@ -211,7 +215,7 @@ function unwrapToolMessageResultContent(content: ToolMessage['content']): {
+       const descriptors = Object.getOwnPropertyDescriptors(block);
+@@ -207,8 +210,8 @@ function unwrapToolMessageResultContent(content: ToolMessage['content']): {
+     return { content, cacheControl: undefined, isError: undefined };
    }
  
-   const block = content[0];
+-  const block = content[0] as MessageContentComplex | null;
 -  if (typeof block !== 'object' || block == null || isProxy(block)) {
++  const block = content[0];
 +  if (!isContentObject(block)) {
      return { content, cacheControl: undefined, isError: undefined };
    }
  
-@@ -350,15 +354,15 @@ function _ensureMessageContents(
+@@ -368,15 +371,15 @@ function _ensureMessageContents(
            unwrapped.content == null
              ? undefined
              : _formatContent(
@@ -77,7 +84,7 @@ index 349c21d0e3bf41aef7e7abce0d423a1bf2bca920..c340700e9ed8caa3c2b4489d17ff31ee
          // Hoist a tail cache_control off the inner content onto the
          // tool_result block itself (the documented cacheable position).
          const { content: hoistedContent, cacheControl: innerCacheControl } =
-@@ -963,8 +967,8 @@ function _formatContent(message: BaseMessage) {
+@@ -990,8 +993,8 @@ function _formatContent(message: BaseMessage) {
          ) {
            const matchingToolCall = isAIMessage(message)
              ? message.tool_calls?.find(
@@ -88,7 +95,7 @@ index 349c21d0e3bf41aef7e7abce0d423a1bf2bca920..c340700e9ed8caa3c2b4489d17ff31ee
              : undefined;
            if (matchingToolCall) {
              contentPartCopy.input = matchingToolCall.args;
-@@ -1140,11 +1144,11 @@ export function _convertMessagesToAnthropicPayload(
+@@ -1167,11 +1170,11 @@ export function _convertMessagesToAnthropicPayload(
                clientToolCalls.length > 0
                  ? clientToolCalls.map(_convertLangChainToolCallToAnthropic)
                  : [
@@ -105,36 +112,11 @@ index 349c21d0e3bf41aef7e7abce0d423a1bf2bca920..c340700e9ed8caa3c2b4489d17ff31ee
            };
          } else {
            return {
-diff --git a/src/llm/bedrock/utils/message_inputs.ts b/src/llm/bedrock/utils/message_inputs.ts
-index 99659f568f891f2f116b972a45196d0aeb748d03..f6927fe0956f3ba289d135ff72d7f79105d15dd6 100644
---- a/src/llm/bedrock/utils/message_inputs.ts
-+++ b/src/llm/bedrock/utils/message_inputs.ts
-@@ -29,9 +29,9 @@ import type {
-   MessageContentReasoningBlock,
- } from '../types';
- import { serializeStructuredValueBounded } from '@/utils/toolContent';
--import { neutralizeHarmonyRequest } from './harmony';
- import { isReasoningContentBlock } from '@/messages/reasoningTypes';
- import { HARD_MAX_TOOL_RESULT_CHARS } from '@/utils/truncation';
-+import { neutralizeHarmonyRequest } from './harmony';
- 
- /**
-  * Reasoning blocks from other providers, relative to Bedrock. Bedrock's native
 diff --git a/src/llm/openai/utils/index.ts b/src/llm/openai/utils/index.ts
-index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528bf638977 100644
+index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59d34569c1 100644
 --- a/src/llm/openai/utils/index.ts
 +++ b/src/llm/openai/utils/index.ts
-@@ -55,8 +55,8 @@ import {
-   projectToolCallInputs,
-   serializeToolCallInput,
- } from '@/messages/prune';
--import { toLangChainContent } from '@/messages/langchain';
- import { isAnthropicThinkingContentBlock } from '@/messages/reasoningTypes';
-+import { toLangChainContent } from '@/messages/langchain';
- 
- export type { OpenAICallOptions, OpenAIChatInput };
- 
-@@ -132,6 +132,7 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
+@@ -133,6 +133,7 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
      message.role !== 'function' &&
      message.role !== 'tool'
    ) {
@@ -142,7 +124,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
      console.warn(`Unknown message role: ${message.role}`);
    }
  
-@@ -141,23 +142,23 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
+@@ -142,23 +143,23 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
  export function messageToOpenAIRole(message: BaseMessage): OpenAIRoleEnum {
    const type = message._getType();
    switch (type) {
@@ -183,7 +165,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
    }
  }
  
-@@ -174,14 +175,14 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
+@@ -175,14 +176,14 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
    },
  
    fromStandardImageBlock(block): ChatCompletionContentPartImage {
@@ -201,7 +183,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          },
        };
      }
-@@ -192,9 +193,7 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
+@@ -193,9 +194,7 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
          type: 'image_url',
          image_url: {
            url,
@@ -212,7 +194,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          },
        };
      }
-@@ -213,7 +212,7 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
+@@ -214,7 +213,7 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
          );
        }
  
@@ -221,7 +203,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
        let mimeType: { type: string; subtype: string };
  
        try {
-@@ -285,34 +284,28 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
+@@ -286,34 +285,28 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
          );
        }
  
@@ -265,7 +247,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          },
        };
      }
-@@ -373,9 +366,9 @@ export function _convertMessagesToOpenAIParams(
+@@ -389,9 +382,9 @@ export function _convertMessagesToOpenAIParams(
        content =
          options?.preserveToolCacheControl === true
            ? getBoundedCacheControlledTextToolContent(
@@ -278,7 +260,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            : undefined;
        content ??= serializeStructuredValueBounded(
          message.content,
-@@ -412,11 +405,16 @@ export function _convertMessagesToOpenAIParams(
+@@ -428,11 +421,16 @@ export function _convertMessagesToOpenAIParams(
        completionParam.function_call = message.additional_kwargs.function_call;
        completionParam.content = '';
      }
@@ -296,7 +278,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
        completionParam.content = hasReasoningBlock ? content : '';
        if (
          options?.includeReasoningDetails === true &&
-@@ -515,7 +513,7 @@ export function _convertMessagesToOpenAIParams(
+@@ -531,7 +529,7 @@ export function _convertMessagesToOpenAIParams(
            }
          }
        }
@@ -305,7 +287,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          messageIsToolResult = true;
          completionParam.tool_call_id = (message as ToolMessage).tool_call_id;
        }
-@@ -537,7 +535,7 @@ export function _convertMessagesToOpenAIParams(
+@@ -553,7 +551,7 @@ export function _convertMessagesToOpenAIParams(
      }
  
      if (
@@ -314,7 +296,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
        typeof message.additional_kwargs.audio === 'object' &&
        'id' in message.additional_kwargs.audio
      ) {
-@@ -563,18 +561,18 @@ function _convertReasoningSummaryToOpenAIResponsesParams(
+@@ -579,18 +577,18 @@ function _convertReasoningSummaryToOpenAIResponsesParams(
    const summary: OpenAIClient.Responses.ResponseReasoningItem.Summary[] = (
      reasoning.summary.length > 1
        ? reasoning.summary.reduce(
@@ -343,7 +325,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
        : reasoning.summary
    ).map(({ index: _index, ...part }) => part);
  
-@@ -628,13 +626,13 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -644,13 +642,13 @@ export function _convertMessagesToOpenAIResponsesParams(
            const output: OpenAIClient.Responses.ResponseComputerToolCallOutputScreenshot =
              'image_url' in screenshot
                ? {
@@ -363,7 +345,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            const computerCallOutput: ResponsesInputItem = {
              type: 'computer_call_output',
              output,
-@@ -646,13 +644,16 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -662,13 +660,16 @@ export function _convertMessagesToOpenAIResponsesParams(
          return {
            type: 'function_call_output',
            call_id: toolMessage.tool_call_id,
@@ -384,7 +366,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
                : toolMessage.content,
          };
        }
-@@ -660,7 +661,7 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -676,7 +677,7 @@ export function _convertMessagesToOpenAIResponsesParams(
        if (role === 'assistant') {
          // if we have the original response items, just reuse them
          if (
@@ -393,7 +375,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            responseMetadata.output != null &&
            Array.isArray(responseMetadata.output) &&
            responseMetadata.output.length > 0 &&
-@@ -674,7 +675,7 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -690,7 +691,7 @@ export function _convertMessagesToOpenAIResponsesParams(
          const input: ResponsesInputItem[] = [];
  
          // reasoning items
@@ -402,7 +384,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            const reasoningItem = _convertReasoningSummaryToOpenAIResponsesParams(
              additional_kwargs.reasoning
            );
-@@ -689,7 +690,10 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -705,7 +706,10 @@ export function _convertMessagesToOpenAIResponsesParams(
                | OpenAIClient.Responses.ResponseOutputText
                | OpenAIClient.Responses.ResponseOutputRefusal
              >;
@@ -414,7 +396,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            if (typeof content === 'string') {
              content = [{ type: 'output_text', text: content, annotations: [] }];
            }
-@@ -702,35 +706,42 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -718,35 +722,42 @@ export function _convertMessagesToOpenAIResponsesParams(
          input.push({
            type: 'message',
            role: 'assistant',
@@ -472,7 +454,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
            input.push(
              ...lcMsg.tool_calls.map(
                (toolCall): ResponsesInputItem => ({
-@@ -741,7 +752,9 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -757,7 +768,9 @@ export function _convertMessagesToOpenAIResponsesParams(
                    MAX_PROVIDER_TOOL_CALL_INPUT_CHARS
                  ),
                  call_id: toolCall.id!,
@@ -483,7 +465,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
                })
              )
            );
-@@ -753,7 +766,9 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -769,7 +782,9 @@ export function _convertMessagesToOpenAIResponsesParams(
                  name: toolCall.function.name,
                  call_id: toolCall.id,
                  arguments: toolCall.function.arguments,
@@ -494,7 +476,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
                })
              )
            );
-@@ -786,7 +801,7 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -802,7 +817,7 @@ export function _convertMessagesToOpenAIResponsesParams(
          return input;
        }
  
@@ -503,7 +485,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          if (typeof lcMsg.content === 'string') {
            return { type: 'message', role, content: lcMsg.content };
          }
-@@ -853,6 +868,7 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -869,6 +884,7 @@ export function _convertMessagesToOpenAIResponsesParams(
          return messages;
        }
  
@@ -511,7 +493,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
        console.warn(
          `Unsupported role found when converting to OpenAI Responses API: ${role}`
        );
-@@ -919,7 +935,7 @@ function _convertOpenAIResponsesMessageToBaseMessage(
+@@ -935,7 +951,7 @@ function _convertOpenAIResponsesMessageToBaseMessage(
              };
            }
  
@@ -520,7 +502,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
              additional_kwargs.refusal = part.refusal;
              return [];
            }
-@@ -949,7 +965,7 @@ function _convertOpenAIResponsesMessageToBaseMessage(
+@@ -965,7 +981,7 @@ function _convertOpenAIResponsesMessageToBaseMessage(
        }
  
        additional_kwargs[_FUNCTION_CALL_IDS_MAP_KEY] ??= {};
@@ -529,7 +511,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
          additional_kwargs[_FUNCTION_CALL_IDS_MAP_KEY][item.call_id] = item.id;
        }
      } else if (item.type === 'reasoning') {
-@@ -1090,13 +1106,13 @@ export function _convertOpenAIResponsesDeltaToBaseMessageChunk(
+@@ -1107,13 +1123,13 @@ export function _convertOpenAIResponsesDeltaToBaseMessageChunk(
      'item' in chunk &&
      chunk.item.type === 'reasoning'
    ) {
@@ -551,7 +533,7 @@ index b0b1225286e5dbd9e714b6272fb6f28184ddd2b8..9160eb64474417b6cb6fb04add7af528
      additional_kwargs.reasoning = {
        // We only capture ID in the first chunk or else the concatenated result of all chunks will
 diff --git a/src/llm/openai/utils/messages.test.ts b/src/llm/openai/utils/messages.test.ts
-index 4cdefa639d4c2c576807a211c64f89d01dbe7afd..db43f69c7532c3bb07db45b1b0ab619a9ce9cdaf 100644
+index 6fa6fd5c3362a6cd5f82d12b9fa1cfeea1063ba6..fd7ba16dcc60d148037c26d60774c44847c25dc2 100644
 --- a/src/llm/openai/utils/messages.test.ts
 +++ b/src/llm/openai/utils/messages.test.ts
 @@ -3,7 +3,10 @@ import {
@@ -662,7 +644,7 @@ index 9cd6210c0c13fcaa1cb80e1bc9f08a39aeb9924f..4d70ef26c3b75e459272742922d16d9e
      expect(split.tail).toEqual([]);
    });
 diff --git a/src/messages/format.ts b/src/messages/format.ts
-index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a5e583980 100644
+index 63ec503b5517d874d0d7fc6f7e74aa0f7902317f..6766753c2958c88320d4e7bdf96394cbe8be900a 100644
 --- a/src/messages/format.ts
 +++ b/src/messages/format.ts
 @@ -42,6 +42,7 @@ import type {
@@ -673,16 +655,16 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
  import {
    appendProviderToolCallDescriptor,
    consumeProviderToolResultPair,
-@@ -86,6 +87,8 @@ import { toLangChainContent, toLangChainMessageFields } from './langchain';
+@@ -96,6 +97,8 @@ import { toLangChainContent, toLangChainMessageFields } from './langchain';
  import { flattenLegacyContent, isLegacyConvertible } from './content';
  import { HARD_MAX_TOOL_RESULT_CHARS } from '@/utils/truncation';
  import { isReasoningContentBlock } from './reasoningTypes';
 +import { getAssistantTextPhase } from './assistantPhase';
 +import { buildSkillCarrierText } from './skillCarrier';
+ import { toResponsesFile } from './toolFiles';
  import { emitAgentLog } from '@/utils/events';
  
- interface MediaMessageParams {
-@@ -1816,6 +1819,21 @@ function formatAssistantMessage(
+@@ -2072,6 +2075,21 @@ function formatAssistantMessage(
            }
          }
        }
@@ -704,7 +686,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
        if (part.type === ContentTypes.TEXT && part.tool_call_ids) {
          /*
          If there's pending content, it needs to be aggregated as a single string to prepare for tool calls.
-@@ -1823,7 +1841,12 @@ function formatAssistantMessage(
+@@ -2079,7 +2097,12 @@ function formatAssistantMessage(
          */
          if (currentContent.length > 0) {
            if (
@@ -718,7 +700,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
            ) {
              currentContent.push(part);
              appendCurrentContentProvenance(sourcePartIndices, 'model', true);
-@@ -1854,7 +1877,9 @@ function formatAssistantMessage(
+@@ -2110,7 +2133,9 @@ function formatAssistantMessage(
          }
          // Create a new AIMessage with this text and prepare for tool calls
          lastAIMessage = appendAIMessage(
@@ -729,7 +711,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
            createSourceProvenanceBuilder(sourcePartIndices, 'model', true)
          );
        } else if (part.type === ContentTypes.TOOL_CALL) {
-@@ -2044,7 +2069,11 @@ function formatAssistantMessage(
+@@ -2400,7 +2425,11 @@ function formatAssistantMessage(
          */
          if (currentContent.length > 0) {
            if (
@@ -742,7 +724,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
            ) {
              appendAIMessage(
                toLangChainContent(currentContent),
-@@ -2125,7 +2154,10 @@ function formatAssistantMessage(
+@@ -2485,7 +2514,10 @@ function formatAssistantMessage(
    if (hasReasoning && currentContent.length > 0) {
      let content = '';
      for (const part of currentContent) {
@@ -754,7 +736,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
          appendAIMessage(
            toLangChainContent(currentContent),
            currentContentProvenance
-@@ -2817,7 +2849,7 @@ export const formatAgentMessages = (
+@@ -3301,7 +3333,7 @@ export const formatAgentMessages = (
    /** Pre-resolved skill bodies keyed by skill name. When present, HumanMessages
     *  are reconstructed after skill ToolMessages to restore skill instructions
     *  that were only in LangGraph state during the original run. */
@@ -763,7 +745,7 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
    options?: FormatAgentMessagesOptions
  ): {
    messages: Array<
-@@ -3197,16 +3229,24 @@ export const formatAgentMessages = (
+@@ -3736,16 +3768,24 @@ export const formatAgentMessages = (
          if (skipSkillBodyNames != null && skipSkillBodyNames.has(skillName)) {
            continue;
          }
@@ -790,17 +772,6 @@ index df39a34aa013fe59b4428e68eb2f952864d44a73..2195f604d074b7f0fee1f185b5ade07a
                },
              }),
              'user'
-@@ -3688,9 +3728,7 @@ function getSyntheticProviderContextProvenanceParts(
-     }
-     for (const attribution of source.additionalAttributions ?? []) {
-       const sourceMessageId =
--        sourceMessageIds.length === 1
--          ? sourceMessageIds[0]
--          : undefined;
-+        sourceMessageIds.length === 1 ? sourceMessageIds[0] : undefined;
-       const retainedSourceId =
-         retainedSourceIds.size === 1
-           ? retainedSourceIds.values().next().value
 diff --git a/src/messages/formatAgentMessages.skills.test.ts b/src/messages/formatAgentMessages.skills.test.ts
 index 2c6320fbd886b83498c764cc8f550e5f01dec919..7ca456f31f8662886f0509a07cb2083e1456791e 100644
 --- a/src/messages/formatAgentMessages.skills.test.ts
@@ -864,7 +835,7 @@ index 2c6320fbd886b83498c764cc8f550e5f01dec919..7ca456f31f8662886f0509a07cb2083e
        }
        expect(assistantTotal).toBe(500);
 diff --git a/src/messages/index.ts b/src/messages/index.ts
-index a29d3293b99fab796561e2fb6a81d9322d78e1eb..4da3b2c0cae66568aa6de5031632048adf75e28b 100644
+index 391f161ffd1862402aa457efbec4a10d1eecee6d..dcaf92eea164f366b62b995adfa93b65bb4b4b2d 100644
 --- a/src/messages/index.ts
 +++ b/src/messages/index.ts
 @@ -8,6 +8,8 @@ export * from './anthropicToolCache';
@@ -1070,10 +1041,10 @@ index 0000000000000000000000000000000000000000..0b0f00dd8327dc60b716fd5a4408f6d1
 +  });
 +}
 diff --git a/src/stream.ts b/src/stream.ts
-index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9eb8237466 100644
+index cdcd2cd9c832f8bb880c163e69f71100c953f6b3..d3e54cf77924db21b2ca20226e520fdf5814c22c 100644
 --- a/src/stream.ts
 +++ b/src/stream.ts
-@@ -34,6 +34,7 @@ import {
+@@ -35,6 +35,7 @@ import {
    LOCAL_CODING_BUNDLE_NAMES,
  } from '@/common';
  import {
@@ -1081,7 +1052,7 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
    getMessageCreationContentMetadata,
    splitAssistantTextContentByPhase,
  } from '@/messages/assistantPhase';
-@@ -725,11 +726,11 @@ function createEagerToolExecutionPlan(args: {
+@@ -946,11 +947,11 @@ function createEagerToolExecutionPlan(args: {
  
    const unstartedToolCalls = skipExisting
      ? toolCalls.filter((toolCall) => {
@@ -1098,7 +1069,7 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
      : toolCalls;
    // Drop host-excluded tools only AFTER the batch-level guards above have run
    // against the full batch, so excluding a call never hides a sibling direct
-@@ -1145,8 +1146,8 @@ function recordEagerToolCallChunks(args: {
+@@ -1371,8 +1372,8 @@ function recordEagerToolCallChunks(args: {
      const existing =
        previous == null || shouldReset
          ? {
@@ -1109,15 +1080,15 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
          : previous;
      const id = incomingId ?? existing.id;
      const name = incomingName ?? existing.name;
-@@ -2307,6 +2308,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -2636,6 +2637,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
  
    const contentParts: Array<t.MessageContentComplex | undefined> = [];
    const stepMap = new Map<string, t.RunStep>();
 +  const textStepIndex = new Map<string, number>();
    const toolCallContentIndexMap = new Map<string, number>();
+   const providerItemsByToolCallId = new Map<string, t.ProviderOutputItems>();
    const sourceContentIndexMap = new Map<number, number>();
-   const toolStepContentMap = new Map<string, ToolStepContentState>();
-@@ -2316,7 +2318,11 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -2646,7 +2648,11 @@ export function createContentAggregator(): t.ContentAggregatorResult {
    // Track agentId and groupId for each content index (applied to content parts)
    const contentMetaMap = new Map<
      number,
@@ -1130,7 +1101,7 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
    >();
    /** A delta's content may carry several parts (e.g. Google server-side tool
     *  chunks emit multiple reasoning entries at once); every entry must reach
-@@ -2433,12 +2439,17 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -2788,12 +2794,17 @@ export function createContentAggregator(): t.ContentAggregatorResult {
      return contentIndex;
    };
    const setContentMeta = (index: number, runStep: t.RunStep): void => {
@@ -1149,7 +1120,7 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
      if (hasAgentId) {
        existingMeta.agentId = runStep.agentId;
      }
-@@ -2453,6 +2464,13 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -2808,6 +2819,13 @@ export function createContentAggregator(): t.ContentAggregatorResult {
        return;
      }
      const meta = contentMetaMap.get(index);
@@ -1163,7 +1134,7 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
      if (meta?.agentId != null) {
        contentPart.agentId = meta.agentId;
      }
-@@ -2467,7 +2485,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -2822,7 +2840,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
      finalUpdate = false
    ): void => {
      if (!contentPart) {
@@ -1172,28 +1143,31 @@ index 3e5ae6bf73209dd9b465db8d416d6cc5e915fc93..b654bada3d73ee38cee9b24d06e1ef9e
        return;
      }
      const partType = contentPart.type ?? '';
-@@ -2500,13 +2518,18 @@ export function createContentAggregator(): t.ContentAggregatorResult {
- 
-     if (
+@@ -2859,17 +2877,21 @@ export function createContentAggregator(): t.ContentAggregatorResult {
        partType.startsWith(ContentTypes.TEXT) &&
--      (incomingText !== undefined || incomingCitations !== undefined)
-+      (incomingText !== undefined ||
-+        incomingCitations !== undefined ||
+       (incomingText !== undefined ||
+         incomingCitations !== undefined ||
+-        incomingEdits !== undefined)
++        incomingEdits !== undefined ||
 +        getAssistantTextPhase(contentPart) != null)
      ) {
 -      // TODO: update this!!
        const currentContent = contentParts[index] as t.MessageDeltaUpdate;
+       const text = (currentContent.text || '') + (incomingText ?? '');
 +      const phase =
 +        getAssistantTextPhase(contentPart) ??
 +        getAssistantTextPhase(currentContent);
        const update: t.MessageDeltaUpdate = {
          type: ContentTypes.TEXT,
-         text: (currentContent.text || '') + (incomingText ?? ''),
+         text:
+           incomingEdits === undefined
+             ? text
+             : applyTextEdits(text, incomingEdits),
 +        ...(phase == null ? {} : { phase }),
        };
  
        if (contentPart.tool_call_ids) {
-@@ -2793,7 +2816,20 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -3216,7 +3238,20 @@ export function createContentAggregator(): t.ContentAggregatorResult {
        for (const contentPart of getDeltaContentParts(
          messageDelta.delta.content
        )) {
@@ -1279,10 +1253,10 @@ index 05eb472112d0c06526d64aeea64e922dfdb2be4f..ed0346a8b43defe58c49a5bb6716e29b
      });
    });
 diff --git a/src/types/tools.ts b/src/types/tools.ts
-index 4476a67dfe4aad076fae91e550c401f88e7b55d1..d35cf5fb6c26027d1e5085823194602428676f67 100644
+index 18e9dfcab5c5d2d396931d219c4bcff679e22fee..0f964f8b93c6c87330956e593b3fd3e2211f95a3 100644
 --- a/src/types/tools.ts
 +++ b/src/types/tools.ts
-@@ -688,6 +688,8 @@ export type InjectedMessage = {
+@@ -708,6 +708,8 @@ export type InjectedMessage = {
    source?: 'skill' | 'hook' | 'system' | 'steer';
    /** Only set when source is 'skill', for compaction preservation */
    skillName?: string;

@@ -210,10 +210,10 @@ index 0af89f65730de1194d9a245a6db7957ab628545b..e0fd49b74ec1e7fb4a9ea0e9f57ee18d
    }
  });
 diff --git a/src/graphs/__tests__/Graph.reasoning.test.ts b/src/graphs/__tests__/Graph.reasoning.test.ts
-index acf0618102695121db812add83f9b284f60417d7..7ec2740e517fd2da60e25d1c1062db78c07b8153 100644
+index 4d3960352b256138544bfddfb40a6548ed0afedb..fd9d34e5abfa3ace430a149bed0d7f0df9526443 100644
 --- a/src/graphs/__tests__/Graph.reasoning.test.ts
 +++ b/src/graphs/__tests__/Graph.reasoning.test.ts
-@@ -306,7 +306,11 @@ describe('StandardGraph final response reasoning fallback', () => {
+@@ -309,7 +309,11 @@ describe('StandardGraph final response reasoning fallback', () => {
        }),
        new AIMessageChunk({
          content: [
@@ -226,7 +226,7 @@ index acf0618102695121db812add83f9b284f60417d7..7ec2740e517fd2da60e25d1c1062db78
          ] as never,
        }),
      ]);
-@@ -318,8 +322,8 @@ describe('StandardGraph final response reasoning fallback', () => {
+@@ -321,8 +325,8 @@ describe('StandardGraph final response reasoning fallback', () => {
  
      expect(new Set(messageDeltas.map((delta) => delta.id)).size).toBe(2);
      expect(contentParts).toEqual([
@@ -238,10 +238,10 @@ index acf0618102695121db812add83f9b284f60417d7..7ec2740e517fd2da60e25d1c1062db78
      expect(
        run.Graph.getRunSteps()
 diff --git a/src/graphs/__tests__/Graph.summarizeOnly.test.ts b/src/graphs/__tests__/Graph.summarizeOnly.test.ts
-index 8bcc3efbfdf4d4c445d9d01f779ba4f2380bf3f8..bb71c6b3d739ce19e48bb88d35e3650a0c4582e4 100644
+index dd35253a680097c204e2208b84440d04915ae283..96f71269f7dcfc7661cc02f33fe8c1c79e6ef6bb 100644
 --- a/src/graphs/__tests__/Graph.summarizeOnly.test.ts
 +++ b/src/graphs/__tests__/Graph.summarizeOnly.test.ts
-@@ -126,29 +126,29 @@ async function createHarness(options: HarnessOptions): Promise<Harness> {
+@@ -140,24 +140,24 @@ async function createHarness(options: HarnessOptions): Promise<Harness> {
    const graphConfig: t.RunConfig['graphConfig'] =
      multi != null
        ? {
@@ -279,17 +279,8 @@ index 8bcc3efbfdf4d4c445d9d01f779ba4f2380bf3f8..bb71c6b3d739ce19e48bb88d35e3650a
 -      }
 +        }
        : {
--        type: 'standard',
--        llmConfig,
--        ...agentFields,
--      };
-+          type: 'standard',
-+          llmConfig,
-+          ...agentFields,
-+        };
-   if (options.checkpointer != null) {
-     graphConfig.compileOptions = { checkpointer: options.checkpointer };
-   }
+         type: 'standard',
+         llmConfig,
 diff --git a/src/messages/contextRepair.test.ts b/src/messages/contextRepair.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..6ed0f1f92e6c3f1884438c4c55dc94f47769c2cb
@@ -536,10 +527,10 @@ index 0000000000000000000000000000000000000000..6ed0f1f92e6c3f1884438c4c55dc94f4
 +  });
 +});
 diff --git a/src/messages/format.ts b/src/messages/format.ts
-index 2195f604d074b7f0fee1f185b5ade07a5e583980..2c956818887baa2813d7055bdf9e1a79bd00292c 100644
+index 6766753c2958c88320d4e7bdf96394cbe8be900a..3301b999ac47cab12bfa55854d63c70805afeb02 100644
 --- a/src/messages/format.ts
 +++ b/src/messages/format.ts
-@@ -86,6 +86,7 @@ import { normalizeAnthropicToolCallId } from '@/llm/anthropic/utils/message_inpu
+@@ -96,6 +96,7 @@ import { normalizeAnthropicToolCallId } from '@/llm/anthropic/utils/message_inpu
  import { toLangChainContent, toLangChainMessageFields } from './langchain';
  import { flattenLegacyContent, isLegacyConvertible } from './content';
  import { HARD_MAX_TOOL_RESULT_CHARS } from '@/utils/truncation';
@@ -547,7 +538,7 @@ index 2195f604d074b7f0fee1f185b5ade07a5e583980..2c956818887baa2813d7055bdf9e1a79
  import { isReasoningContentBlock } from './reasoningTypes';
  import { getAssistantTextPhase } from './assistantPhase';
  import { buildSkillCarrierText } from './skillCarrier';
-@@ -2644,6 +2645,9 @@ function scanSummaryBlocks(payload: TPayload): SummaryScan {
+@@ -3024,6 +3025,9 @@ function scanSummaryBlocks(payload: TPayload): SummaryScan {
        const summaryPart = part as Partial<SummaryContentBlock> & {
          text?: string;
        };
@@ -557,7 +548,7 @@ index 2195f604d074b7f0fee1f185b5ade07a5e583980..2c956818887baa2813d7055bdf9e1a79
  
        // Try content array first (new format), then direct text (legacy format)
        let summaryText = (summaryPart.content ?? [])
-@@ -2658,7 +2662,13 @@ function scanSummaryBlocks(payload: TPayload): SummaryScan {
+@@ -3038,7 +3042,13 @@ function scanSummaryBlocks(payload: TPayload): SummaryScan {
          summaryText = summaryPart.text.trim();
        }
  
@@ -573,7 +564,7 @@ index 2195f604d074b7f0fee1f185b5ade07a5e583980..2c956818887baa2813d7055bdf9e1a79
        }
  
 diff --git a/src/messages/formatAgentMessages.test.ts b/src/messages/formatAgentMessages.test.ts
-index e0d0f7b1ffc0d809fb70579db3fa0e328bbb26cd..abaee59f25dc547c7a8c10ebb65695e0e7bcca70 100644
+index 7f004339ecac275c7159ec4be8ad26f308f36384..a2cd52d2dd6cec2acd26c33abebfc802b2af11e2 100644
 --- a/src/messages/formatAgentMessages.test.ts
 +++ b/src/messages/formatAgentMessages.test.ts
 @@ -8294,6 +8294,7 @@ describe('formatAgentMessages', () => {
@@ -592,6 +583,14 @@ index e0d0f7b1ffc0d809fb70579db3fa0e328bbb26cd..abaee59f25dc547c7a8c10ebb65695e0
                coverage: { retainedFromMessageId: 'm2' },
              },
              { type: ContentTypes.TEXT, text: 'Reply' },
+@@ -8865,6 +8867,7 @@ describe('formatAgentMessages provider reasoning replay', () => {
+       ({
+         type: ContentTypes.SUMMARY,
+         content: [{ type: ContentTypes.TEXT, text: 'Earlier turns' }],
++        boundary: { messageId: 'summary-step', contentIndex: 1 },
+         tokenCount: 3,
+         ...(coverage != null && { coverage }),
+       }) as MessageContentComplex;
 diff --git a/src/messages/reasoningTypes.test.ts b/src/messages/reasoningTypes.test.ts
 index 5fb07c28403f66bb3e96a15cfb98065a49df00ae..94400938c50d5e15d4c22b749c681bf1072fa9cd 100644
 --- a/src/messages/reasoningTypes.test.ts
@@ -612,10 +611,10 @@ index 5fb07c28403f66bb3e96a15cfb98065a49df00ae..94400938c50d5e15d4c22b749c681bf1
 +  }
 +);
 diff --git a/src/messages/reasoningTypes.ts b/src/messages/reasoningTypes.ts
-index 795f60a847884e4233aa71655ca66203a62f7a05..4fb3b78ba912c20f67b1f6f092251a707ca75d86 100644
+index 47f90d69e5d97842e7c59033f7a68db93acd52c9..1a580207429b4d47babb9c86a13018319018f305 100644
 --- a/src/messages/reasoningTypes.ts
 +++ b/src/messages/reasoningTypes.ts
-@@ -36,7 +36,11 @@ type ReasoningPayload = Partial<
+@@ -41,7 +41,11 @@ type ReasoningPayload = Partial<
      Pick<GoogleReasoningContentText, 'reasoning'> &
      Omit<MessageContentReasoningBlock, 'type'> &
      Pick<ResponseReasoningItem, 'content' | 'encrypted_content'>
@@ -799,23 +798,10 @@ index 35835a4654262ce45069b19f69cadb086b1457d5..d79c055496eb5ddec0c8b90be32579c4
    );
  
 diff --git a/src/specs/summarization.test.ts b/src/specs/summarization.test.ts
-index aeed33876494c12d280f3aba8e43808c2234e4fb..c689459ec4b7d6fd555be39352f3b0fcdd1e11b9 100644
+index e5ed948c710af3e7697ac961f82b8ea9928223ae..4c2fd9f08158e81b1cf081cf675690443befc367 100644
 --- a/src/specs/summarization.test.ts
 +++ b/src/specs/summarization.test.ts
-@@ -37,8 +37,10 @@ function getSummaryText(summary: t.SummaryContentBlock | undefined): string {
- }
- 
- const LOCAL_SUMMARY_CONFIG = {
--  prompt: 'Write one concise checkpoint with Goal, Progress, and Next Steps sections.',
--  updatePrompt: 'Merge the new messages into the existing checkpoint without duplicate sections.',
-+  prompt:
-+    'Write one concise checkpoint with Goal, Progress, and Next Steps sections.',
-+  updatePrompt:
-+    'Merge the new messages into the existing checkpoint without duplicate sections.',
-   maxSummaryTokens: 128,
- } satisfies t.SummarizationConfig;
- 
-@@ -51,7 +53,7 @@ function createSpies(): {
+@@ -53,7 +53,7 @@ function createSpies(): {
    onRunStepSpy: jest.Mock;
    onSummarizeStartSpy: jest.Mock;
    onSummarizeCompleteSpy: jest.Mock;
@@ -824,273 +810,7 @@ index aeed33876494c12d280f3aba8e43808c2234e4fb..c689459ec4b7d6fd555be39352f3b0fc
    return {
      onMessageDeltaSpy: jest.fn(),
      onRunStepSpy: jest.fn(),
-@@ -69,23 +71,50 @@ function getSummarizationCompletionStats(data: t.ModelEndData): {
-   outputTokens: number;
- } {
-   const output = data?.output;
--  const reason = output?.response_metadata.stop_reason ?? output?.response_metadata.finish_reason;
--  const stopReason = ['end_turn', 'max_tokens', 'stop_sequence', 'tool_use', 'pause_turn', 'refusal', 'stop', 'length', 'tool_calls', 'content_filter'].find((allowed) => allowed === reason) ?? 'unknown';
--  const allowedTypes = ['text', 'thinking', 'redacted_thinking', 'reasoning', 'tool_use'];
-+  const reason =
-+    output?.response_metadata.stop_reason ??
-+    output?.response_metadata.finish_reason;
-+  const stopReason =
-+    [
-+      'end_turn',
-+      'max_tokens',
-+      'stop_sequence',
-+      'tool_use',
-+      'pause_turn',
-+      'refusal',
-+      'stop',
-+      'length',
-+      'tool_calls',
-+      'content_filter',
-+    ].find((allowed) => allowed === reason) ?? 'unknown';
-+  const allowedTypes = [
-+    'text',
-+    'thinking',
-+    'redacted_thinking',
-+    'reasoning',
-+    'tool_use',
-+  ];
-   const blockTypes: Record<string, number> = {};
--  const content = typeof output?.content === 'string'
--    ? [{ type: 'text', text: output.content }]
--    : output?.content ?? [];
-+  const content =
-+    typeof output?.content === 'string'
-+      ? [{ type: 'text', text: output.content }]
-+      : (output?.content ?? []);
-   let textCharacters = 0;
-   for (const block of content) {
--    const type = allowedTypes.find((allowed) => allowed === block.type) ?? 'unknown';
-+    const type =
-+      allowedTypes.find((allowed) => allowed === block.type) ?? 'unknown';
-     blockTypes[type] = (blockTypes[type] ?? 0) + 1;
--    if (type === 'text' && typeof block.text === 'string') textCharacters += block.text.length;
-+    if (type === 'text' && typeof block.text === 'string')
-+      textCharacters += block.text.length;
-   }
-   const tokens = (value: number | undefined): number =>
--    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-+      ? value
-+      : 0;
-   return {
--    stopReason, blockTypes, textCharacters,
-+    stopReason,
-+    blockTypes,
-+    textCharacters,
-     toolCalls: Array.isArray(output?.tool_calls) ? output.tool_calls.length : 0,
-     inputTokens: tokens(output?.usage_metadata?.input_tokens),
-     outputTokens: tokens(output?.usage_metadata?.output_tokens),
-@@ -101,10 +130,15 @@ function buildHandlers(
-   return {
-     [GraphEvents.TOOL_END]: new ToolEndHandler(),
-     [GraphEvents.CHAT_MODEL_END]: {
--      handle: async (...args: Parameters<ModelEndHandler['handle']>): Promise<void> => {
-+      handle: async (
-+        ...args: Parameters<ModelEndHandler['handle']>
-+      ): Promise<void> => {
-         await eventModelEndHandler.handle(...args);
-         if (args[2]?.summarization === true) {
--          console.log('  Summarization completion:', getSummarizationCompletionStats(args[1]));
-+          console.log(
-+            '  Summarization completion:',
-+            getSummarizationCompletionStats(args[1])
-+          );
-         }
-       },
-     },
-@@ -349,7 +383,9 @@ function addDeterministicSummarizationPressure(
-   turns = 16
- ): void {
-   const pressure =
--    'Verified compaction context: preserve calculation results, source identifiers, observations, and the next action for the continuing task. '.repeat(8);
-+    'Verified compaction context: preserve calculation results, source identifiers, observations, and the next action for the continuing task. '.repeat(
-+      8
-+    );
-   for (let turn = 0; turn < turns; turn++) {
-     conversationHistory.push(
-       new HumanMessage(`${label} exchange ${turn}: ${pressure}`),
-@@ -400,37 +436,69 @@ describe('Summarization completion diagnostics (no API keys)', () => {
-   test('logs only canonical stats and preserves the original usage handler', async () => {
-     const privateValue = 'PRIVATE-CONTENT-NAME-REASON';
-     const usage = { input_tokens: 12, output_tokens: 3, total_tokens: 15 };
--    const data: t.ModelEndData = { output: new AIMessageChunk({
--      content: [
--        { type: 'text', text: privateValue },
--        { type: 'thinking', thinking: privateValue },
--        { type: 'thinking', thinking: privateValue },
--        { type: privateValue, text: privateValue },
--      ],
--      tool_calls: [{ id: privateValue, name: privateValue, args: { privateValue } }],
--      response_metadata: { stop_reason: privateValue, privateValue },
--      usage_metadata: usage,
--    }) };
-+    const data: t.ModelEndData = {
-+      output: new AIMessageChunk({
-+        content: [
-+          { type: 'text', text: privateValue },
-+          { type: 'thinking', thinking: privateValue },
-+          { type: 'thinking', thinking: privateValue },
-+          { type: privateValue, text: privateValue },
-+        ],
-+        tool_calls: [
-+          { id: privateValue, name: privateValue, args: { privateValue } },
-+        ],
-+        response_metadata: { stop_reason: privateValue, privateValue },
-+        usage_metadata: usage,
-+      }),
-+    };
-     const collectedUsage: UsageMetadata[] = [];
--    const handler = buildHandlers(collectedUsage, createContentAggregator().aggregateContent, createSpies())[GraphEvents.CHAT_MODEL_END];
-+    const handler = buildHandlers(
-+      collectedUsage,
-+      createContentAggregator().aggregateContent,
-+      createSpies()
-+    )[GraphEvents.CHAT_MODEL_END];
-     const { Graph } = await Run.create<t.IState>({
-       runId: 'safe-diagnostics',
--      graphConfig: { type: 'standard', llmConfig: {
--        provider: Providers.OPENAI, model: 'gpt-4o-mini', apiKey: 'offline-test-key',
--      } },
-+      graphConfig: {
-+        type: 'standard',
-+        llmConfig: {
-+          provider: Providers.OPENAI,
-+          model: 'gpt-4o-mini',
-+          apiKey: 'offline-test-key',
-+        },
-+      },
-     });
-     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
-     try {
--      await handler.handle(GraphEvents.CHAT_MODEL_END, data, { summarization: true, privateValue }, Graph);
-+      await handler.handle(
-+        GraphEvents.CHAT_MODEL_END,
-+        data,
-+        { summarization: true, privateValue },
-+        Graph
-+      );
-       expect(collectedUsage[0]).toBe(usage);
--      expect(logSpy.mock.calls).toEqual([['  Summarization completion:', {
--        stopReason: 'unknown', blockTypes: { text: 1, thinking: 2, unknown: 1 },
--        textCharacters: privateValue.length, toolCalls: 1, inputTokens: 12, outputTokens: 3,
--      }]]);
-+      expect(logSpy.mock.calls).toEqual([
-+        [
-+          '  Summarization completion:',
-+          {
-+            stopReason: 'unknown',
-+            blockTypes: { text: 1, thinking: 2, unknown: 1 },
-+            textCharacters: privateValue.length,
-+            toolCalls: 1,
-+            inputTokens: 12,
-+            outputTokens: 3,
-+          },
-+        ],
-+      ]);
-       expect(JSON.stringify(logSpy.mock.calls)).not.toContain(privateValue);
-       logSpy.mockClear();
-       for (const summarization of [undefined, false, 'true', 1]) {
--        await handler.handle(GraphEvents.CHAT_MODEL_END, data, { summarization }, Graph);
-+        await handler.handle(
-+          GraphEvents.CHAT_MODEL_END,
-+          data,
-+          { summarization },
-+          Graph
-+        );
-       }
-       expect(logSpy).not.toHaveBeenCalled();
-       expect(collectedUsage).toHaveLength(5);
-@@ -440,17 +508,40 @@ describe('Summarization completion diagnostics (no API keys)', () => {
-   });
- 
-   test('normalizes empty, text, stopped and invalid-token completions', () => {
--    const empty = { stopReason: 'unknown', blockTypes: {}, textCharacters: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0 };
-+    const empty = {
-+      stopReason: 'unknown',
-+      blockTypes: {},
-+      textCharacters: 0,
-+      toolCalls: 0,
-+      inputTokens: 0,
-+      outputTokens: 0,
-+    };
-     expect(getSummarizationCompletionStats(undefined)).toEqual(empty);
-     for (const tokens of [NaN, Infinity, -1, 1.5]) {
--      const output = new AIMessageChunk({ content: '', usage_metadata: {
--        input_tokens: tokens, output_tokens: tokens, total_tokens: tokens,
--      } });
--      expect(getSummarizationCompletionStats({ output })).toEqual({ ...empty, blockTypes: { text: 1 } });
-+      const output = new AIMessageChunk({
-+        content: '',
-+        usage_metadata: {
-+          input_tokens: tokens,
-+          output_tokens: tokens,
-+          total_tokens: tokens,
-+        },
-+      });
-+      expect(getSummarizationCompletionStats({ output })).toEqual({
-+        ...empty,
-+        blockTypes: { text: 1 },
-+      });
-     }
-     for (const key of ['stop_reason', 'finish_reason']) {
--      const output = new AIMessageChunk({ content: 'private', response_metadata: { [key]: 'max_tokens' } });
--      expect(getSummarizationCompletionStats({ output })).toEqual({ ...empty, stopReason: 'max_tokens', blockTypes: { text: 1 }, textCharacters: 7 });
-+      const output = new AIMessageChunk({
-+        content: 'private',
-+        response_metadata: { [key]: 'max_tokens' },
-+      });
-+      expect(getSummarizationCompletionStats({ output })).toEqual({
-+        ...empty,
-+        stopReason: 'max_tokens',
-+        blockTypes: { text: 1 },
-+        textCharacters: 7,
-+      });
-     }
-   });
- });
-@@ -603,19 +694,15 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-         tokenCounter,
-         indexTokenCountMap: buildIndexTokenCountMap(history, tokenCounter),
-         fadingTier,
--        fadingTiers:
--          fadingTier == null ? undefined : { default: fadingTier },
-+        fadingTiers: fadingTier == null ? undefined : { default: fadingTier },
-         calibrationRatio,
-       });
--      await run.processStream(
--        { messages: history },
--        {
--          configurable: { thread_id: run.id },
--          recursionLimit: 10,
--          streamMode: 'values',
--          version: 'v2',
--        } as any
--      );
-+      await run.processStream({ messages: history }, {
-+        configurable: { thread_id: run.id },
-+        recursionLimit: 10,
-+        streamMode: 'values',
-+        version: 'v2',
-+      } as any);
-       expect(run.getRunMessages()?.length ?? 0).toBeGreaterThan(0);
-       return run;
-     };
-@@ -680,7 +767,8 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-         spies,
-         tokenCounter,
-         indexTokenCountMap,
--        summaryPrompt: 'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-+        summaryPrompt:
-+          'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-         summaryReserveRatio: 0.2,
-       });
-       return { run, contentParts };
-@@ -690,7 +778,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
+@@ -795,7 +795,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
      let { run, contentParts } = await createRun();
      await runTurn(
        { run, conversationHistory },
@@ -1099,223 +819,8 @@ index aeed33876494c12d280f3aba8e43808c2234e4fb..c689459ec4b7d6fd555be39352f3b0fc
        streamConfig
      );
      logTurn('T1', conversationHistory, `parts=${contentParts.length}`);
-@@ -1101,7 +1189,8 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-         spies,
-         tokenCounter,
-         indexTokenCountMap,
--        summaryPrompt: 'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-+        summaryPrompt:
-+          'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-         summaryReserveRatio: 0.2,
-         maxSummaryTokens: 2048,
-         llmConfigOverride: {
-@@ -1164,11 +1253,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-       'What is 2 * 512? Use the calculator.',
-       streamConfig
-     );
--    logTurn(
--      'T4-think',
--      conversationHistory,
--      `parts=${contentParts.length}`
--    );
-+    logTurn('T4-think', conversationHistory, `parts=${contentParts.length}`);
- 
-     // Turn 5: tighter context to trigger summarization
-     if (spies.onSummarizeStartSpy.mock.calls.length === 0) {
-@@ -1178,11 +1263,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-         'What is 999 * 999? Use the calculator.',
-         streamConfig
-       );
--      logTurn(
--        'T5-think',
--        conversationHistory,
--        `parts=${contentParts.length}`
--      );
-+      logTurn('T5-think', conversationHistory, `parts=${contentParts.length}`);
-     }
- 
-     // Provider output length varies, so add deterministic history rather than
-@@ -1198,11 +1279,7 @@ const hasAnthropic = hasEnv('ANTHROPIC_API_KEY');
-         'What is 42 * 42? Use the calculator.',
-         streamConfig
-       );
--      logTurn(
--        'T6-think',
--        conversationHistory,
--        `parts=${contentParts.length}`
--      );
-+      logTurn('T6-think', conversationHistory, `parts=${contentParts.length}`);
-     }
- 
-     console.log(
-@@ -2347,7 +2424,11 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-     );
- 
-     // Force first summarization
--    addDeterministicSummarizationPressure(conversationHistory, 'structured-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'structured-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['Continuing after summary.'], 1);
-     try {
-@@ -2372,7 +2453,11 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-     );
- 
-     // Force second summarization
--    addDeterministicSummarizationPressure(conversationHistory, 'structured-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'structured-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['Continuing after second summary.'], 1);
-     try {
-@@ -2436,9 +2521,16 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-               capturedInstructions.push(
-                 typeof content === 'string' ? content : JSON.stringify(content)
-               );
--              capturedPrefixes.push(messages.slice(0, -1).map(message =>
--                typeof message.content === 'string' ? message.content : JSON.stringify(message.content)
--              ).join(''));
-+              capturedPrefixes.push(
-+                messages
-+                  .slice(0, -1)
-+                  .map((message) =>
-+                    typeof message.content === 'string'
-+                      ? message.content
-+                      : JSON.stringify(message.content)
-+                  )
-+                  .join('')
-+              );
-               yield* super._streamResponseChunks(messages, options, runManager);
-             }
-           } as any;
-@@ -2524,7 +2616,11 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-     );
- 
-     // Force first summarization
--    addDeterministicSummarizationPressure(conversationHistory, 'update-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'update-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['Continuing after first summary.'], 1);
-     try {
-@@ -2577,7 +2673,11 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-     );
- 
-     // Force second summarization (with prior summary in AgentContext)
--    addDeterministicSummarizationPressure(conversationHistory, 'update-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'update-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024, priorSummary);
-     run.Graph?.overrideTestModel(['Continuing after second summary.'], 1);
-     try {
-@@ -2591,13 +2691,16 @@ describe('Tight context with oversized tool results (no API keys)', () => {
-     expect(secondSumCount).toBeGreaterThan(0);
-     expect(capturedInstructions.length).toBeGreaterThan(0);
-     for (const instruction of capturedInstructions) {
--      expect(instruction.startsWith(LOCAL_SUMMARY_CONFIG.updatePrompt)).toBe(true);
-+      expect(instruction.startsWith(LOCAL_SUMMARY_CONFIG.updatePrompt)).toBe(
-+        true
-+      );
-       expect(instruction).toContain('<previous-summary>');
-       expect(instruction).not.toContain(priorSummary.text);
-       expect(instruction).toContain('already present in the request prefix');
-     }
-     expect(capturedPrefixes).toHaveLength(capturedInstructions.length);
--    for (const prefix of capturedPrefixes) expect(prefix).toContain(priorSummary.text);
-+    for (const prefix of capturedPrefixes)
-+      expect(prefix).toContain(priorSummary.text);
-   });
- 
-   test('empty pruning context after summarization preserves latest user turn', async () => {
-@@ -2750,7 +2853,8 @@ const hasAnyApiKey = hasAnyEnv(['ANTHROPIC_API_KEY', 'OPENAI_API_KEY']);
-         spies,
-         tokenCounter,
-         indexTokenCountMap,
--        summaryPrompt: 'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-+        summaryPrompt:
-+          'Write a concise checkpoint preserving the goal, verified calculations, tool results, exact identifiers, and next actions. Do not call tools, perform calculations, or continue the task. Summarize the existing transcript only.',
-         summaryReserveRatio: 0.2,
-         maxSummaryTokens: 300,
-         tools: [],
-@@ -3078,7 +3182,11 @@ describe('Enrichment and prompt selection (no API keys)', () => {
- 
-     // Build conversation with a tool failure
-     const conversationHistory: BaseMessage[] = [];
--    addDeterministicSummarizationPressure(conversationHistory, 'tool-failure', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'tool-failure',
-+      4
-+    );
-     conversationHistory.push(
-       new HumanMessage('Run the linter on my code.'),
-       new AIMessage({
-@@ -3353,7 +3461,11 @@ describe('Summarization deduplication correctness (no API keys)', () => {
-     );
- 
-     // Now force summarization with tight context
--    addDeterministicSummarizationPressure(conversationHistory, 'dedup-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'dedup-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['Continuing after summary.'], 1);
-     try {
-@@ -3479,7 +3591,11 @@ describe('Summarization deduplication correctness (no API keys)', () => {
-     run.Graph?.overrideTestModel(['Answer 2 with more explanation.'], 1);
-     await runTurn({ run, conversationHistory }, 'Question 2.', streamConfig);
- 
--    addDeterministicSummarizationPressure(conversationHistory, 'repeat-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'repeat-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['OK.'], 1);
-     try {
-@@ -3512,7 +3628,11 @@ describe('Summarization deduplication correctness (no API keys)', () => {
-       streamConfig
-     );
- 
--    addDeterministicSummarizationPressure(conversationHistory, 'repeat-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'repeat-checkpoint',
-+      4
-+    );
-     run = await createRunHelper(1024, priorSummary);
-     run.Graph?.overrideTestModel(['OK cycle 2.'], 1);
-     try {
-@@ -3620,7 +3740,11 @@ describe('Summarization deduplication correctness (no API keys)', () => {
-     }
- 
-     // Trigger summarization
--    addDeterministicSummarizationPressure(conversationHistory, 'continue-checkpoint', 4);
-+    addDeterministicSummarizationPressure(
-+      conversationHistory,
-+      'continue-checkpoint',
-+      4
-+    );
-     let run = await createRunHelper(1024);
-     run.Graph?.overrideTestModel(['Summary acknowledged.'], 1);
-     try {
 diff --git a/src/stream.test.ts b/src/stream.test.ts
-index c7ad9053a5496bf2c167ac5e54d36d1cde3e048d..283409cca13cc50f370dd95aec2ac51410cd2cc3 100644
+index 512bd3f6e50756ca9a7b93f8599a0c95919c7fc7..461dbc1a9d7f200d61aba2ae1b470fb480746d08 100644
 --- a/src/stream.test.ts
 +++ b/src/stream.test.ts
 @@ -1,9 +1,156 @@
@@ -1478,10 +983,10 @@ index c7ad9053a5496bf2c167ac5e54d36d1cde3e048d..283409cca13cc50f370dd95aec2ac514
      const chunk: Partial<AIMessageChunk> = {
        content: 'Regular content',
 diff --git a/src/stream.ts b/src/stream.ts
-index b654bada3d73ee38cee9b24d06e1ef9eb8237466..64114a5ecf3f979ac174515f545ce2accc341270 100644
+index d3e54cf77924db21b2ca20226e520fdf5814c22c..8d60316c8f9f73f7d4fd5c4b7b52e123eb9f6847 100644
 --- a/src/stream.ts
 +++ b/src/stream.ts
-@@ -1435,6 +1435,30 @@ function startPreparedSubagents(
+@@ -1668,6 +1668,30 @@ function startPreparedSubagents(
    }
  }
  
@@ -1512,28 +1017,15 @@ index b654bada3d73ee38cee9b24d06e1ef9eb8237466..64114a5ecf3f979ac174515f545ce2ac
  export function getChunkContent({
    chunk,
    provider,
-@@ -1452,55 +1476,29 @@ export function getChunkContent({
-     return chunk.content;
-   }
- 
--  if (
--    (provider === Providers.OPENAI || provider === Providers.AZURE) &&
--    (
--      chunk?.additional_kwargs?.reasoning as
--        | Partial<ChatOpenAIReasoningSummary>
--        | undefined
--    )?.summary?.[0]?.text != null &&
--    ((
--      chunk?.additional_kwargs?.reasoning as
--        | Partial<ChatOpenAIReasoningSummary>
--        | undefined
--    )?.summary?.[0]?.text?.length ?? 0) > 0
--  ) {
--    return (
--      chunk?.additional_kwargs?.reasoning as
--        | Partial<ChatOpenAIReasoningSummary>
--        | undefined
--    )?.summary?.[0]?.text;
+@@ -1705,42 +1729,28 @@ export function getChunkContent({
+     ) {
+       return chunk[responsesSummaryText];
+     }
+-    const reasoning = chunk?.additional_kwargs?.reasoning as
+-      | Partial<ChatOpenAIReasoningSummary>
+-      | undefined;
+-    const text = reasoning?.summary?.[0]?.text;
+-    if (text != null && text.length > 0) return text;
 -  }
 -  if (provider === Providers.OPENROUTER) {
 -    // Content presence signals end of reasoning phase - prefer content over reasoning
@@ -1552,7 +1044,6 @@ index b654bada3d73ee38cee9b24d06e1ef9eb8237466..64114a5ecf3f979ac174515f545ce2ac
 -      return reasoningContent;
 -    }
 -    return chunk?.content;
-+  if (provider === Providers.OPENAI || provider === Providers.AZURE) {
 +    const summaryText = getReasoningSummaryText(
 +      chunk?.additional_kwargs?.reasoning as ReasoningSummaryLike | undefined
 +    );
@@ -1588,7 +1079,7 @@ index b654bada3d73ee38cee9b24d06e1ef9eb8237466..64114a5ecf3f979ac174515f545ce2ac
  }
  
  function isDisableStreamingEnabled(
-@@ -2229,8 +2227,7 @@ hasToolCallChunks: ${hasToolCallChunks}
+@@ -2496,8 +2506,7 @@ hasToolCallChunks: ${hasToolCallChunks}
          agentContext.provider === Providers.AZURE) &&
        reasoning_content != null &&
        typeof reasoning_content !== 'string' &&
@@ -1598,7 +1089,7 @@ index b654bada3d73ee38cee9b24d06e1ef9eb8237466..64114a5ecf3f979ac174515f545ce2ac
      ) {
        reasoning_content = 'valid';
      } else if (
-@@ -2723,6 +2720,18 @@ export function createContentAggregator(): t.ContentAggregatorResult {
+@@ -3141,6 +3150,18 @@ export function createContentAggregator(): t.ContentAggregatorResult {
  
      if (event === GraphEvents.ON_SUMMARIZE_COMPLETE) {
        const completeData = data as t.SummarizeCompleteEvent;
@@ -4578,7 +4069,7 @@ index 016e6c368383a71b24a20a2cc946598c9e4ecd97..4bda0a8a497f174ac3436b0989222929
      `[shouldTriggerSummarization] Unrecognized trigger.type: "${type}". ` +
        `Summarization will not fire. Valid values: ${VALID_TRIGGER_TYPES.join(', ')}.`
 diff --git a/src/summarization/input.ts b/src/summarization/input.ts
-index aa7daaba0409eeda3b55f051452898ef6ccb8230..3f317c2fe556af15864e08d036562a32140b1b01 100644
+index 108e30a77a87337b9284c89dd1311172ef7276b6..6b4429600175ac3e5d9a65a722b3cb1080bd29b1 100644
 --- a/src/summarization/input.ts
 +++ b/src/summarization/input.ts
 @@ -39,7 +39,11 @@ export function boundSummarizationInput({
@@ -4616,15 +4107,8 @@ index aa7daaba0409eeda3b55f051452898ef6ccb8230..3f317c2fe556af15864e08d036562a32
    for (const scale of [1, 0.5, 0.25, 0.125, 0]) {
      let tokens = 0;
      const candidate: BaseMessage[] = [];
-@@ -81,10 +93,16 @@ export function boundSummarizationInput({
-       if (original instanceof ToolMessage) {
-         message = minimal[i];
-         if (scale > 0) {
--          const result = compactToolContent(original.content, Math.floor(maxChars * scale));
-+          const result = compactToolContent(
-+            original.content,
-+            Math.floor(maxChars * scale)
-+          );
+@@ -84,7 +96,10 @@ export function boundSummarizationInput({
+           const result = shrinkToolResultContent(original.content, Math.floor(maxChars * scale));
            if (!result.changed) message = original;
            else {
 -            const compacted = cloneToolMessageWithContent(original, result.content);
@@ -4636,10 +4120,10 @@ index aa7daaba0409eeda3b55f051452898ef6ccb8230..3f317c2fe556af15864e08d036562a32
            }
          }
 diff --git a/src/summarization/node.ts b/src/summarization/node.ts
-index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af993d2d3db3 100644
+index 352839caefb57bff98c14e35159086f09c02bec3..59ebcafc678cdba028d7094981e35a2e094614f2 100644
 --- a/src/summarization/node.ts
 +++ b/src/summarization/node.ts
-@@ -85,6 +85,7 @@ import { getProviderFamily } from '@/llm/providerRegistry';
+@@ -89,6 +89,7 @@ import { getProviderFamily } from '@/llm/providerRegistry';
  import { getProviderStopReasons } from '@/llm/truncation';
  import { isProviderCancellation } from '@/utils/errors';
  import { isReasoningModel } from '@/llm/openai/utils';
@@ -4647,7 +4131,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
  import { initializeModel } from '@/llm/init';
  import { executeHooks } from '@/hooks';
  
-@@ -601,9 +602,9 @@ async function prepareSummarizationBudget({
+@@ -648,9 +649,9 @@ async function prepareSummarizationBudget({
      overhead = usesAgentCounter
        ? agentContext.instructionTokens
        : (await system.invoke([], config)).reduce(
@@ -4660,7 +4144,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
    }
    const ratio = usesAgentCounter
      ? Math.max(1, agentContext.calibrationRatio)
-@@ -616,41 +617,66 @@ async function prepareSummarizationBudget({
+@@ -663,41 +664,66 @@ async function prepareSummarizationBudget({
      maxContextTokens == null
        ? Number.MAX_SAFE_INTEGER
        : Math.floor(
@@ -4739,7 +4223,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
      async retract(config?: RunnableConfig): Promise<void> {
        if (!stale || stepId == null || stepId === '' || config == null) {
          return;
-@@ -773,6 +799,7 @@ function buildSummaryBlock(params: {
+@@ -820,6 +846,7 @@ function buildSummaryBlock(params: {
  }): t.SummaryContentBlock {
    return {
      type: ContentTypes.SUMMARY,
@@ -4747,7 +4231,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
      content: [
        {
          type: ContentTypes.TEXT,
-@@ -914,10 +941,6 @@ function describeFallbackError(
+@@ -961,10 +988,6 @@ function describeFallbackError(
    };
  }
  
@@ -4758,7 +4242,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
  /**
   * Runs the round and settles what it streamed: when the round ends without a
   * summary, or with one that came from an attempt that did not stream, the text
-@@ -926,11 +949,16 @@ function describeFallbackError(
+@@ -973,11 +996,16 @@ function describeFallbackError(
  async function executeSummarizationWithFallback(
    params: Parameters<typeof runSummarizationAttempts>[0]
  ): ReturnType<typeof runSummarizationAttempts> {
@@ -4776,7 +4260,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
      }
      return result;
    } catch (error) {
-@@ -1005,7 +1033,7 @@ async function runSummarizationAttempts(
+@@ -1053,7 +1081,7 @@ async function runSummarizationAttempts(
        ? (graph?.getToolsForBinding?.(
            clientConfig.provider as t.ProviderName,
            clientConfig.clientOptions as t.ClientOptions
@@ -4785,7 +4269,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
          prepareToolsForPromptCache({
            provider: clientConfig.provider as t.ProviderName,
            clientOptions: clientConfig.clientOptions as t.ClientOptions,
-@@ -1063,7 +1091,7 @@ async function runSummarizationAttempts(
+@@ -1111,7 +1139,7 @@ async function runSummarizationAttempts(
                    clientConfig.clientOptions as {
                      promptCacheTtl?: PromptCacheTtl;
                    }
@@ -4794,7 +4278,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
                : undefined,
            bedrockModelId:
              clientConfig.provider === Providers.BEDROCK
-@@ -1074,7 +1102,7 @@ async function runSummarizationAttempts(
+@@ -1122,7 +1150,7 @@ async function runSummarizationAttempts(
                          model?: string;
                        }
                      | undefined
@@ -4803,7 +4287,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
                : undefined,
            log,
          }),
-@@ -1167,6 +1195,7 @@ async function runSummarizationAttempts(
+@@ -1215,6 +1243,7 @@ async function runSummarizationAttempts(
            stepId,
            config: traceConfig(summarizeConfig, 'cache_hit_compaction'),
            provider: clientConfig.provider,
@@ -4811,7 +4295,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
            graph,
          });
          const fallbackTools = agentContext.getToolsForBinding();
-@@ -1220,12 +1249,12 @@ async function runSummarizationAttempts(
+@@ -1271,12 +1300,12 @@ async function runSummarizationAttempts(
              const windowWithCache =
                provider === Providers.BEDROCK
                  ? applySummarizationHistoryCache({
@@ -4830,7 +4314,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
                  : bounded;
              const history =
                system == null
-@@ -1584,13 +1613,13 @@ export function createSummarizeNode({
+@@ -1679,13 +1708,13 @@ export function createSummarizeNode({
        entryBreakerSignal == null
          ? adapterGraph
          : (Object.create(adapterGraph, {
@@ -4851,25 +4335,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
      const request = state.summarizationRequest;
      if (request == null) {
        return { summarizationRequest: undefined };
-@@ -1711,12 +1740,12 @@ export function createSummarizeNode({
-       retainRecent?.tokens ??
-       (retainRecent == null
-         ? Math.min(
--          DEFAULT_RETAIN_RECENT_TOKENS,
--          Math.max(
--            1,
--            Math.floor((agentContext.maxContextTokens ?? 100_000) * 0.16)
-+            DEFAULT_RETAIN_RECENT_TOKENS,
-+            Math.max(
-+              1,
-+              Math.floor((agentContext.maxContextTokens ?? 100_000) * 0.16)
-+            )
-           )
--        )
-         : undefined);
-     const { head: compactableHead, tail: projectedTail } =
-       splitAtRecencyBoundary(windowMessages, {
-@@ -1876,22 +1905,22 @@ export function createSummarizeNode({
+@@ -1959,22 +1988,22 @@ export function createSummarizeNode({
  
      const summarizeConfig: RunnableConfig | undefined = config
        ? {
@@ -4904,7 +4370,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
               * Per-call model attribution for usage consumers (the subagent
               * usage-capture handler): the summarizer's model can differ from
               * the agent's primary, and providers that emit no `ls_model_name`
-@@ -1901,18 +1930,18 @@ export function createSummarizeNode({
+@@ -1984,18 +2013,18 @@ export function createSummarizeNode({
               * overrides this per fallback attempt; `INVOKED_PROVIDER` is
               * stamped by `attemptInvoke` itself.
               */
@@ -4932,7 +4398,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
        : undefined;
  
      /** Rechecked after the pre-call awaits (dispatchRunStep,
-@@ -1998,7 +2027,7 @@ export function createSummarizeNode({
+@@ -2081,7 +2110,7 @@ export function createSummarizeNode({
        return { summarizationRequest: undefined };
      }
  
@@ -4941,7 +4407,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
        /**
         * An empty summary compacts nothing, so the state the pruner sees next
         * is byte-identical to the one that just triggered. Resetting the guard
-@@ -2069,11 +2098,11 @@ export function createSummarizeNode({
+@@ -2152,11 +2181,11 @@ export function createSummarizeNode({
        summaryVersion: agentContext.summaryVersion,
        ...(summaryUsage != null
          ? {
@@ -4958,7 +4424,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
          : {}),
      });
  
-@@ -2251,21 +2280,21 @@ function isReasoningOnlySummary(response: BaseMessage): boolean {
+@@ -2349,21 +2378,21 @@ function isReasoningOnlySummary(response: BaseMessage): boolean {
  }
  
  /**
@@ -4984,7 +4450,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
    reasoningKey?: 'reasoning_content' | 'reasoning';
    graph?: StreamLimitState & { getBreakerController?: () => AbortController };
    deltas?: SummaryDeltaStream;
-@@ -2274,6 +2303,7 @@ export function createSummarizationChunkHandler({
+@@ -2372,6 +2401,7 @@ export function createSummarizationChunkHandler({
      return undefined;
    }
    const limitMetadata = config.metadata as Record<string, unknown> | undefined;
@@ -4992,7 +4458,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
    let streamingAttempt: unknown;
    return (chunk, attemptMetadata) => {
      if (
-@@ -2326,22 +2356,23 @@ export function createSummarizationChunkHandler({
+@@ -2424,22 +2454,23 @@ export function createSummarizationChunkHandler({
        (attemptMetadata?.[Constants.INVOKED_PROVIDER] as
          | t.ProviderName
          | undefined) ?? provider;
@@ -5027,7 +4493,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
        delta: {
          summary: {
            type: ContentTypes.SUMMARY,
-@@ -2357,7 +2388,9 @@ export function createSummarizationChunkHandler({
+@@ -2455,7 +2486,9 @@ export function createSummarizationChunkHandler({
          },
        },
      };
@@ -5038,7 +4504,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
      return safeDispatchCustomEvent(
        GraphEvents.ON_SUMMARIZE_DELTA,
        event,
-@@ -2516,12 +2549,12 @@ async function summarizeWithCacheHit({
+@@ -2621,12 +2654,12 @@ async function summarizeWithCacheHit({
      const windowWithCache =
        provider === Providers.BEDROCK
          ? applySummarizationHistoryCache({
@@ -5057,7 +4523,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
          : boundedHistory;
      const history =
        system == null
-@@ -2553,6 +2586,7 @@ async function summarizeWithCacheHit({
+@@ -2666,6 +2699,7 @@ async function summarizeWithCacheHit({
              stepId,
              config: traceConfig(config, 'cache_hit_compaction'),
              provider,
@@ -5065,7 +4531,7 @@ index 10ae47c1a2d4941aa62f2a110224e8565febf792..d60ea65c61d941b137779501a2b0af99
              graph,
              deltas,
            }),
-@@ -2605,9 +2639,9 @@ async function summarizeWithCacheHit({
+@@ -2718,9 +2752,9 @@ async function summarizeWithCacheHit({
      output_tokens: usage?.output_tokens,
      ...(cacheDetails?.cache_read != null || cacheDetails?.cache_creation != null
        ? {
@@ -5227,13 +4693,13 @@ index 15e487b34132f5833067120bd19d5dd87ad593e9..7d42f892e637db072d6f3a9217830906
  
    let prompt_tokens = 0;
 diff --git a/src/types/stream.ts b/src/types/stream.ts
-index b86a0c3f535df7ec9bb283629b9fdc08b865dd64..8bc8b69e9c3bc688f1bc11026bceb2707cd80035 100644
+index 78f0b8f6660cac761277d95dc7cf3df7fc93a72c..b9f03db2fd03dce2a5bbc3a6b5740e1404c0d072 100644
 --- a/src/types/stream.ts
 +++ b/src/types/stream.ts
-@@ -440,6 +440,9 @@ export type SummaryCoverage = {
- 
- export type SummaryContentBlock = {
+@@ -516,6 +516,9 @@ export type SummaryContentBlock = {
    type: ContentTypes.SUMMARY;
+   initiatedBy?: 'user';
+   inline?: true;
 +  outcome?: 'success' | 'failed';
 +  failed?: boolean;
 +  summarizing?: boolean;
@@ -5241,7 +4707,7 @@ index b86a0c3f535df7ec9bb283629b9fdc08b865dd64..8bc8b69e9c3bc688f1bc11026bceb270
    /** Injection budget: provider output-token space when usage was reported, plus
     *  the wrapper added at injection time. Not comparable with per-message counts
 diff --git a/src/types/summarize.ts b/src/types/summarize.ts
-index 5b693b4bfd001604bc5328edbb1a2dfb46abe98a..9450cde8a5814afcd5e910ad0715e68735af8cf3 100644
+index ff93374e933dbf221634debe8232799cf4f78a3b..1244a40f1a180fa065bffaddff8f49906e5d9c27 100644
 --- a/src/types/summarize.ts
 +++ b/src/types/summarize.ts
 @@ -102,6 +102,8 @@ export type SummarizationConfig = {

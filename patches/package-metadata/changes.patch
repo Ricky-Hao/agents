@@ -1,27 +1,27 @@
 diff --git a/package-lock.json b/package-lock.json
-index 4728594ae919e2e475fefbeed8be094040a49286..cbf481b938191e1725e93f2f175172ae226b0353 100644
+index 78977c0c736369647e366814a5a1e6a7bb49de65..545b743f02b5cb7080b0f5bf9d27ccead973e611 100644
 GIT binary patch
-delta 191
-zcmaFSE&ZcgdV(p3Zc%1(cBP)lMAH^Hd-}l+M%(G~@r)Xq<rtG#7!8{nS=$>~8G)E-
-zdm}3|7yI;uc1$MI_wz6dPB%1RQVorCu8Qz=GBpmg42W_n&M>d^GcPYmEXXV|2~RC3
-zPxc5lN(-<E%y2JustB$!jVwuz%ufn4cX!VT&vEq1)DEgh3pF=)4-5&+G;#^{3C&G3
-gF>;NZ{%{AQ#AF3g_4ZC)W*}w(V%F`QylnA108CUp&Hw-a
+delta 193
+zcmZp^AUXMh<OEZ8-J;Co>`J|fCaoM$rr~tM0!G`(A4Ekqb20vBVKi*!Vr%DOW8BWg
+z#-#9I`a)?Ilj(8Km;|S9T*0CmYL@D08mJ#>QmP-CYnkGbQyi3EXj%|yR8)}{8d9e1
+zV-ir{lUb6Nl&zm>l9goaTj3LB>Rjw+>X~8eSy`Nv8WibmQV^saU|yK!TkId0W0_W7
+n?l#?VH?!(=h0{#Z(>0$nNirI>J3nUvVrC#_+3x(D^*{pvd1yjE
 
-delta 169
-zcmey-E&ZZfdV=Xh+m`7UI~Z-J>&G){Y}R8;Vqr9Bp2*rhk(CjMnYK@4W#(d^uC$EN
-zWcqm?X2Iz}`xsS2i!2iTGc2+!lij@w(gPg}3#y7jJ@SG*lg$!MEhCL1()5$dEQ%`)
-zU5Y%Mv!gt!0^MCp^9v129D}mW3WF<MQc42dgI&@Kk}R{`a*9f;0?LZg%coz=WVCOe
-S$;%AHEI`b<eI_qk{0;yu>N+U^
+delta 177
+zcmbPyL9+RR<OI`+wk^{g3m9!DiHU5MV*Jm-XwWRh)-J`yxLt~kN#Vitjaykvrsq9l
+z5}dv<idi+Z$Rg1{!y?Nv+1<M!J<zeRpsFa;BQMx9*(}l2GSWCAO+UHJqPWt~rO3lM
+zJIbRf(A~8(ztFJ6F(})tFu2ksr6kZj*d@In$uiq5r>L|lpsXmpe7d0sv&`fRnaa~G
+co-;{JuUBB@ZI6G>1jNih%(6ZHIqQ}N06$SbLjV8(
 
 diff --git a/package.json b/package.json
-index af7679eb20607afcf80869b79f6df1594c6fa70d..54bc616a0770b76ccc8a4e5c0778f49343741fd2 100644
+index f92f34443842a62734e9329e34b693cada11dd10..1bcb2e30d94630906f10e9adc830e03b43f302a2 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,6 +1,6 @@
  {
    "name": "@librechat/agents",
--  "version": "4.2.11",
-+  "version": "4.2.11-ricky.4",
+-  "version": "4.2.41",
++  "version": "4.2.41-ricky.1",
    "reova": {
      "enabled": true,
      "endpoint": "https://telemetry.reo.dev/data"
@@ -34,12 +34,12 @@ index af7679eb20607afcf80869b79f6df1594c6fa70d..54bc616a0770b76ccc8a4e5c0778f493
      "!src/**/__tests__/**",
      "!src/specs/**",
      "!src/scripts/**",
-@@ -362,7 +364,7 @@
+@@ -369,7 +371,7 @@
      "@types/diff": "^7.0.2",
      "@types/ws": "^8.18.1",
      "ai-tokenizer": "^1.0.6",
 -    "axios": "^1.20.0",
 +    "axios": "^1.21.0",
-     "cheerio": "^1.2.0",
      "diff": "^9.0.0",
      "dotenv": "^16.4.7",
+     "eventsource-parser": "^3.1.1",

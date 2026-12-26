@@ -1,8 +1,8 @@
 diff --git a/src/graphs/Graph.ts b/src/graphs/Graph.ts
-index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf81379aa61b8 100644
+index 8087ab75afb6cb6f49d552f1bed145a54e0c0d84..d12479957562c2403a4265bd82f480414054d33b 100644
 --- a/src/graphs/Graph.ts
 +++ b/src/graphs/Graph.ts
-@@ -1106,7 +1106,7 @@ export abstract class Graph<
+@@ -1159,7 +1159,7 @@ export abstract class Graph<
    protected createSubagentFadingResumeState(): Pick<
      SubagentGraphResumeState,
      'fadingTier' | 'fadingTiers'
@@ -11,7 +11,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
      return {};
    }
  
-@@ -1151,8 +1151,8 @@ export abstract class Graph<
+@@ -1204,8 +1204,8 @@ export abstract class Graph<
        ...(this._toolOutputRegistry == null
          ? {}
          : {
@@ -22,19 +22,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
      };
    }
  
-@@ -1174,7 +1174,10 @@ export abstract class Graph<
-     }
-     const savedStateKeys = new Set<string>();
-     const toolNodeStatesByKey = new Map<string, SubagentToolNodeResumeState>();
--    const legacyNodeStatesByKey = new Map<string, SubagentToolNodeResumeState>();
-+    const legacyNodeStatesByKey = new Map<
-+      string,
-+      SubagentToolNodeResumeState
-+    >();
-     for (const nodeState of state.toolNodes) {
-       const identity = parseSubagentToolNodeStateKey(nodeState.stateKey);
-       if (identity == null) {
-@@ -2071,8 +2074,8 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -2238,8 +2238,8 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
          ],
          ...(this.latestCompletionByStep.has(runStep.id)
            ? {
@@ -45,7 +33,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
            : {}),
          openMessageStep:
            this.openMessageStepByAgent.get(agentKey) === runStep.id,
-@@ -2086,8 +2089,8 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -2253,8 +2253,8 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
        ...(this.stopContinuationExecutionId === ''
          ? {}
          : {
@@ -56,7 +44,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
        streamSegment: this.streamSegment,
        toolCallSteps: [...this.toolCallStepIds].map(([toolCallId, stepId]) => ({
          toolCallId,
-@@ -2775,7 +2778,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -3078,7 +3078,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
    protected override createSubagentFadingResumeState(): Pick<
      SubagentGraphResumeState,
      'fadingTier' | 'fadingTiers'
@@ -65,7 +53,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
      const fadingTier = this.getFadingTier();
      const fadingTiers = this.getFadingTiers();
      return {
-@@ -3061,7 +3064,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -3374,7 +3374,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
      const traditionalToolMap =
        graphTools && graphTools.length > 0
          ? new Map([
@@ -74,7 +62,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
                new Map(
                  baseTools
                    .filter(
-@@ -3069,10 +3072,10 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -3382,10 +3382,10 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
                    )
                    .map((t) => [t.name, t] as [string, t.GenericTool])
                )),
@@ -89,29 +77,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
          : currentToolMap;
  
      const node = new CustomToolNode<t.BaseGraphState>({
-@@ -3978,15 +3981,15 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
-             | undefined;
-           return options?.promptCache === true
-             ? trackProviderMessageOrigins(
--              candidate,
--              addBedrockTailCacheControl(
-                 candidate,
--                resolveBedrockPromptCacheTtl(
--                  options.promptCacheTtl,
--                  options.model
-+                addBedrockTailCacheControl(
-+                  candidate,
-+                  resolveBedrockPromptCacheTtl(
-+                    options.promptCacheTtl,
-+                    options.model
-+                  )
-                 )
-               )
--            )
-             : candidate;
-         }
-         if (
-@@ -3999,12 +4002,12 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -4472,12 +4472,12 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
          const options = clientOptions as t.AnthropicClientOptions | undefined;
          return options?.promptCache === true
            ? trackProviderMessageOrigins(
@@ -128,22 +94,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
            : candidate;
        };
  
-@@ -4244,10 +4247,10 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
-         preparedRequest.measurement ?? measureProviderPayload(finalMessages);
-       const preInvokeContextOverflowError = !finalProjection.fits
-         ? createProviderPayloadOverflowError({
--          projection: finalProjection,
--          provider: agentContext.provider,
--          info: 'Provider message formatting exceeded the context budget and no safe synthetic-context compaction could make it fit.',
--        })
-+            projection: finalProjection,
-+            provider: agentContext.provider,
-+            info: 'Provider message formatting exceeded the context budget and no safe synthetic-context compaction could make it fit.',
-+          })
-         : undefined;
- 
-       if (
-@@ -4285,10 +4288,10 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -4761,10 +4761,10 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
            const toolPct =
              budgetBreakdown.toolSchemaTokens > 0
                ? Math.round(
@@ -156,7 +107,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
                : 0;
            guidance =
              toolPct > 50
-@@ -4423,9 +4426,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -4899,9 +4899,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
              agentContext.langfuse
            )
              ? resolveToolOutputTracingConfig(
@@ -169,7 +120,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
              : undefined,
          });
          if (langfuseHandler != null) {
-@@ -4623,20 +4626,20 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -5116,20 +5116,20 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
            const translatedRecovery =
              fallbackContext != null
                ? {
@@ -203,7 +154,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
                : recovery;
            const canReduceContext =
              canSummarizeOverflow ||
-@@ -4711,9 +4714,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -5213,9 +5213,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
                      fallbackMaxContextTokens == null
                        ? primaryContextBudget
                        : Math.min(
@@ -216,20 +167,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
                    const measureFallback = (
                      candidate: BaseMessage[]
                    ): ReturnType<typeof measureProviderPayload> =>
-@@ -4723,9 +4726,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
-                     });
-                   const source = agentContext.useLegacyContent
-                     ? trackProviderMessageOrigins(
--                      fallbackMessages,
--                      formatContentStrings(fallbackMessages)
--                    )
-+                        fallbackMessages,
-+                        formatContentStrings(fallbackMessages)
-+                      )
-                     : fallbackMessages;
-                   const boundedSource = trackProviderMessageOrigins(
-                     source,
-@@ -4762,13 +4765,13 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -5278,13 +5278,13 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
                        fallbackClientOptions as { model?: string }
                      )
                        ? trackProviderMessageOrigins(
@@ -248,7 +186,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
                        : candidate;
                      const cached = applyServingTailCache(
                        sanitized,
-@@ -5381,19 +5384,19 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -5905,19 +5905,19 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
              const configuredRequest: GraphFactoryRequest =
                request.kind === 'multi-agent'
                  ? {
@@ -280,20 +218,7 @@ index fa3af659875e4fd70e498249d11c1fbad16d2cbb..869910c68b174f05a9e9d2cfaecaf813
              const childGraph = graphFactory(configuredRequest);
              if (subagentModelOverride != null) {
                childGraph.overrideModel = subagentModelOverride;
-@@ -5850,9 +5853,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
- 
-               const unmarkHandlerDispatchedEvent = handler
-                 ? this.markHandlerDispatchedEvent(
--                  GraphEvents.ON_RUN_STEP,
--                  runStep.id
--                )
-+                    GraphEvents.ON_RUN_STEP,
-+                    runStep.id
-+                  )
-                 : undefined;
-               try {
-                 if (resolvedConfig) {
-@@ -6174,9 +6177,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
+@@ -6925,9 +6925,9 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
      const errorDetail =
        error?.message != null
          ? `: ${serializeToolContentBounded(
@@ -559,51 +484,10 @@ index ebfe3ef40a5ab4614672b555a607209a2c01f69d..58a9aa1ca39f3a2d5f423267657b9a2d
 +  );
  });
 diff --git a/src/run.ts b/src/run.ts
-index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b1945f493d83 100644
+index 5ef4457c6a0249490126ca6ac6676360da017f97..f71b6563881df4e899ec1cead22e3c108b4b7b5e 100644
 --- a/src/run.ts
 +++ b/src/run.ts
-@@ -396,9 +396,13 @@ async function resolveCompletedSegmentConfig(
-   );
- }
- 
--function getFirstPersistedInterrupt(
--  snapshot: InterruptStateSnapshot
--): { id: string; value: unknown; pending: Array<{ id: string; value: unknown }> } | undefined {
-+function getFirstPersistedInterrupt(snapshot: InterruptStateSnapshot):
-+  | {
-+      id: string;
-+      value: unknown;
-+      pending: Array<{ id: string; value: unknown }>;
-+    }
-+  | undefined {
-   const pending: Array<{ id: string; value: unknown }> = [];
-   const nestedStates: InterruptStateSnapshot[] = [];
-   const next = snapshot.next == null ? undefined : new Set(snapshot.next);
-@@ -410,7 +414,11 @@ function getFirstPersistedInterrupt(
-       }
-     }
-     const nestedState = task.state;
--    if (nestedState != null && 'tasks' in nestedState && Array.isArray(nestedState.tasks)) {
-+    if (
-+      nestedState != null &&
-+      'tasks' in nestedState &&
-+      Array.isArray(nestedState.tasks)
-+    ) {
-       nestedStates.push(nestedState);
-     }
-   }
-@@ -418,7 +426,9 @@ function getFirstPersistedInterrupt(
-     const nested = getFirstPersistedInterrupt(nestedState);
-     if (nested != null) pending.push(...nested.pending);
-   }
--  const unique = [...new Map(pending.map((entry) => [entry.id, entry])).values()];
-+  const unique = [
-+    ...new Map(pending.map((entry) => [entry.id, entry])).values(),
-+  ];
-   return unique.length === 0 ? undefined : { ...unique[0], pending: unique };
- }
- 
-@@ -441,9 +451,9 @@ function overwriteResumeRunStepState(
+@@ -522,9 +522,9 @@ function overwriteResumeRunStepState(
    const overwrite = new Overwrite(state);
    const update = Array.isArray(command.update)
      ? [
@@ -615,51 +499,7 @@ index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b194
      : { ...(command.update ?? {}), runStepState: overwrite };
    return copyResumeCommand(command, { update });
  }
-@@ -578,7 +588,9 @@ export class Run<_T extends t.BaseGraphState> {
-       (config.clientDelegatedToolNames?.length ?? 0) > 0 &&
-       handlerRegistry.getHandler(GraphEvents.ON_MODEL_RESPONSE) == null
-     ) {
--      throw new Error('Client tool delegation requires an accepted-result handler');
-+      throw new Error(
-+        'Client tool delegation requires an accepted-result handler'
-+      );
-     }
-     this.handlerRegistry = handlerRegistry;
-     this.hookRegistry = config.hooks;
-@@ -604,14 +616,19 @@ export class Run<_T extends t.BaseGraphState> {
-     if (!config.graphConfig) {
-       throw new Error('Graph config not provided');
-     }
--    if ('providerTextProtection' in config.graphConfig &&
--        config.graphConfig.providerTextProtection != null) {
-+    if (
-+      'providerTextProtection' in config.graphConfig &&
-+      config.graphConfig.providerTextProtection != null
-+    ) {
-       throw new ProviderTextProtectionError('incompatible');
-     }
- 
-     /** Handle different graph types */
-     if (config.graphConfig.type === 'multi-agent') {
--      if (this.clientDelegatedToolNames != null && this.clientDelegatedToolNames.length > 0) {
-+      if (
-+        this.clientDelegatedToolNames != null &&
-+        this.clientDelegatedToolNames.length > 0
-+      ) {
-         throw new Error('Client tool delegation requires a single-agent graph');
-       }
-       this.graphRunnable = this.createMultiAgentGraph(config.graphConfig);
-@@ -1108,7 +1125,8 @@ export class Run<_T extends t.BaseGraphState> {
-       if (
-         eventName === GraphEvents.ON_MODEL_RESPONSE ||
-         eventName === GraphEvents.ON_MODEL_TOOLS_CLAIMED
--      ) return;
-+      )
-+        return;
-       const handler = this.handlerRegistry?.getHandler(eventName);
-       /**
-        * Tool completions arriving over the custom-event channel are the only
-@@ -1410,11 +1428,11 @@ export class Run<_T extends t.BaseGraphState> {
+@@ -1543,11 +1543,11 @@ export class Run<_T extends t.BaseGraphState> {
          checkpointThreadId == null
            ? undefined
            : JSON.stringify([
@@ -676,46 +516,7 @@ index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b194
        graph.resetValues(streamOptions?.keepContent, checkpointScope);
        graph.handoffRouting?.start();
        graph.startStopContinuationExecution(nanoid());
-@@ -1599,18 +1617,20 @@ export class Run<_T extends t.BaseGraphState> {
-             continue;
-           }
- 
--          if (
--            data.chunk != null &&
--            isInterrupted<unknown>(data.chunk)
--          ) {
-+          if (data.chunk != null && isInterrupted<unknown>(data.chunk)) {
-             const interrupts = data.chunk[INTERRUPT];
-             if (interrupts.length > 0) {
-               const pending = new Map(
--                (this._interrupt?.pendingInterrupts ?? []).map((entry) => [entry.interruptId, entry])
-+                (this._interrupt?.pendingInterrupts ?? []).map((entry) => [
-+                  entry.interruptId,
-+                  entry,
-+                ])
-               );
--              for (const entry of interrupts) pending.set(entry.id ?? '', {
--                interruptId: entry.id ?? '', payload: entry.value,
--              });
-+              for (const entry of interrupts)
-+                pending.set(entry.id ?? '', {
-+                  interruptId: entry.id ?? '',
-+                  payload: entry.value,
-+                });
-               const first = this._interrupt ?? {
-                 interruptId: interrupts[0].id ?? '',
-                 payload: cloneToolApprovalInterruptPayload(interrupts[0].value),
-@@ -1628,7 +1648,8 @@ export class Run<_T extends t.BaseGraphState> {
-           if (
-             eventName === GraphEvents.ON_MODEL_RESPONSE ||
-             eventName === GraphEvents.ON_MODEL_TOOLS_CLAIMED
--          ) continue;
-+          )
-+            continue;
-           const handler = this.handlerRegistry?.getHandler(eventName);
-           if (handler) {
-             await handler.handle(eventName, data, metadata, this.Graph);
-@@ -1750,11 +1771,11 @@ export class Run<_T extends t.BaseGraphState> {
+@@ -1896,11 +1896,11 @@ export class Run<_T extends t.BaseGraphState> {
              }
              const completedSegmentConfig = this.hasCheckpointer
                ? await resolveCompletedSegmentConfig(
@@ -732,96 +533,7 @@ index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b194
                : streamConfig;
              const nextContinuationCount = stopContinuationCount + 1;
              graph.setStopContinuationCount(nextContinuationCount);
-@@ -1974,11 +1995,13 @@ export class Run<_T extends t.BaseGraphState> {
-   private getPendingInterruptState(): {
-     pending: NonNullable<t.RunInterruptResult<unknown>['pendingInterrupts']>;
-     ids: Set<string>;
--    } {
--    const roots = this._interrupt?.pendingInterrupts ??
-+  } {
-+    const roots =
-+      this._interrupt?.pendingInterrupts ??
-       (this._interrupt == null ? [] : [this._interrupt]);
-     const pending = new Map<
--      string, Pick<t.RunInterruptResult<unknown>, 'interruptId' | 'payload'>
-+      string,
-+      Pick<t.RunInterruptResult<unknown>, 'interruptId' | 'payload'>
-     >();
-     const ids = new Set<string>();
-     const executions: SubagentResumeManifest['executions'] = [];
-@@ -2038,7 +2061,9 @@ export class Run<_T extends t.BaseGraphState> {
-       ),
-       pendingInterrupts: pending.map((pending) => ({
-         interruptId: pending.interruptId,
--        payload: cloneToolApprovalInterruptPayload(getPublicToolInterruptPayload(pending.payload)),
-+        payload: cloneToolApprovalInterruptPayload(
-+          getPublicToolInterruptPayload(pending.payload)
-+        ),
-       })),
-     } as t.RunInterruptResult<TPayload>;
-   }
-@@ -2186,14 +2211,20 @@ export class Run<_T extends t.BaseGraphState> {
-       );
-       return;
-     }
--    const addressed = new Set(pending.flatMap((entry) =>
--      resumeValue != null && typeof resumeValue === 'object' &&
-+    const addressed = new Set(
-+      pending.flatMap((entry) =>
-+        resumeValue != null &&
-+        typeof resumeValue === 'object' &&
-         Object.prototype.hasOwnProperty.call(resumeValue, entry.interruptId)
--        ? [entry.interruptId] : []
--    ));
--    if (addressed.size === 0 && interrupt != null) addressed.add(interrupt.interruptId);
-+          ? [entry.interruptId]
-+          : []
-+      )
-+    );
-+    if (addressed.size === 0 && interrupt != null)
-+      addressed.add(interrupt.interruptId);
-     const scope = getToolBatchReplayScope({ configurable }) ?? '';
--    const thread = typeof configurable.thread_id === 'string' ? configurable.thread_id : '';
-+    const thread =
-+      typeof configurable.thread_id === 'string' ? configurable.thread_id : '';
-     restoreToolReplayConfigs(
-       configurable,
-       pending.map((entry) => ({ id: entry.interruptId, value: entry.payload })),
-@@ -2259,14 +2290,19 @@ export class Run<_T extends t.BaseGraphState> {
-         .map((entry) => getInterruptHookSessionId(entry.payload))
-         .filter((id): id is string => id != null)
-     );
--    for (const hookSessionId of hookSessions) this.hookRegistry?.copySession(hookSessionId, this.id);
-+    for (const hookSessionId of hookSessions)
-+      this.hookRegistry?.copySession(hookSessionId, this.id);
-     const interruptId = interrupt?.interruptId;
-     const workflow = this.graphRunnable as
-       | (t.CompiledStateWorkflow & WorkflowWithStateHistory)
-       | undefined;
-     const stateHistory = workflow?.getStateHistory;
-     if (interrupt?.checkpointId != null && interrupt.checkpointId.length > 0) {
--      return this.selectInterruptCheckpoint(manifestConfig, interrupt.checkpointId, interrupt.checkpointNs);
-+      return this.selectInterruptCheckpoint(
-+        manifestConfig,
-+        interrupt.checkpointId,
-+        interrupt.checkpointNs
-+      );
-     }
-     if (
-       interrupt == null ||
-@@ -2357,7 +2393,10 @@ export class Run<_T extends t.BaseGraphState> {
-     this._interrupt = {
-       interruptId: persistedInterrupt.id,
-       payload: cloneToolApprovalInterruptPayload(persistedInterrupt.value),
--      pendingInterrupts: persistedInterrupt.pending.map((entry) => ({ interruptId: entry.id, payload: entry.value })),
-+      pendingInterrupts: persistedInterrupt.pending.map((entry) => ({
-+        interruptId: entry.id,
-+        payload: entry.value,
-+      })),
-       ...(typeof threadId === 'string' ? { threadId } : {}),
-       ...(typeof checkpointId === 'string' ? { checkpointId } : {}),
-       ...(typeof checkpointNs === 'string' ? { checkpointNs } : {}),
-@@ -3103,9 +3142,9 @@ export class Run<_T extends t.BaseGraphState> {
+@@ -3275,9 +3275,9 @@ export class Run<_T extends t.BaseGraphState> {
        reasoningContext?.langfuse
      )
        ? resolveToolOutputTracingConfig(
@@ -834,7 +546,7 @@ index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b194
        : undefined;
      const reasoningEvidence = {
        visibleReasoning,
-@@ -3281,9 +3320,9 @@ export class Run<_T extends t.BaseGraphState> {
+@@ -3455,9 +3455,9 @@ export class Run<_T extends t.BaseGraphState> {
        !hasUnattributedActivity &&
        !hasOmittedActivitiesWithoutAgentIds
          ? contributingAgentIds.flatMap((agentId) => {
@@ -848,45 +560,10 @@ index d98020b5c781cf01ce2e572b1a468fb24d3d6e69..da6c5598db32558ed62b1d035213b194
      for (const context of redactionContexts) {
        if (!hasToolOutputTracingConfig(this.langfuse, context.langfuse)) {
 diff --git a/src/specs/graph-subagent-hitl.test.ts b/src/specs/graph-subagent-hitl.test.ts
-index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a44750926fa48f7e 100644
+index 8820d397d4287c0d0276f1ea492b03d44b044ec2..dedb75824113922d8a843ebaf9e994032b36cb49 100644
 --- a/src/specs/graph-subagent-hitl.test.ts
 +++ b/src/specs/graph-subagent-hitl.test.ts
-@@ -9,14 +9,31 @@ import {
-   HumanMessage,
-   ToolMessage,
- } from '@langchain/core/messages';
--import { END, START, Command, Annotation, StateGraph, MemorySaver, MessagesAnnotation, interrupt } from '@langchain/langgraph';
-+import {
-+  END,
-+  START,
-+  Command,
-+  Annotation,
-+  StateGraph,
-+  MemorySaver,
-+  MessagesAnnotation,
-+  interrupt,
-+} from '@langchain/langgraph';
- import type { StreamEvent } from '@langchain/core/tracers/log_stream';
- import type { Interrupt, StateSnapshot } from '@langchain/langgraph';
- import type { ToolRunnableConfig } from '@langchain/core/tools';
- import type { ToolCall } from '@langchain/core/messages/tool';
- import type * as t from '@/types';
--import { getSubagentResumeManifest, SUBAGENT_RESUME_MANIFEST_CONFIG_KEY, SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY } from '@/tools/subagent/SubagentReplay';
--import { attachRunStepResumeState, getRunStepResumeState, stripRunStepResumeState } from '@/tools/runStepResume';
-+import {
-+  getSubagentResumeManifest,
-+  SUBAGENT_RESUME_MANIFEST_CONFIG_KEY,
-+  SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY,
-+} from '@/tools/subagent/SubagentReplay';
-+import {
-+  attachRunStepResumeState,
-+  getRunStepResumeState,
-+  stripRunStepResumeState,
-+} from '@/tools/runStepResume';
- import { getPublicToolInterruptPayload } from '@/tools/toolBatchReplay';
- import { Constants, GraphEvents, Providers } from '@/common';
- import { isToolApprovalInterrupt } from '@/types/hitl';
-@@ -90,14 +107,14 @@ class ApprovalModel extends FakeListChatModel {
+@@ -107,14 +107,14 @@ class ApprovalModel extends FakeListChatModel {
            tool_call_chunks: [
              ...(this.completedEffects
                ? [
@@ -909,7 +586,7 @@ index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a4475092
                : []),
              {
                name: toolName,
-@@ -172,29 +189,29 @@ function harness(
+@@ -203,29 +203,29 @@ function harness(
          ...member(id),
          ...(completedEffects
            ? {
@@ -958,27 +635,7 @@ index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a4475092
            : {}),
          tools: [
            tool(tools[id], {
-@@ -265,10 +282,15 @@ function harness(
-           : `${id}_tool`;
-       hookRegistry.register('PreToolUse', {
-         pattern: sessionTools ? Constants.EXECUTE_CODE : memberTool,
--        hooks: [async () => {
--          if (approvalBarrier != null) await approvalBarrier;
--          return { decision: policy === 'ask' ? 'ask' as const : 'allow' as const };
--        }],
-+        hooks: [
-+          async () => {
-+            if (approvalBarrier != null) await approvalBarrier;
-+            return {
-+              decision:
-+                policy === 'ask' ? ('ask' as const) : ('allow' as const),
-+            };
-+          },
-+        ],
-       });
-     }
-     const run = await Run.create<t.IState>({
-@@ -289,34 +311,34 @@ function harness(
+@@ -325,34 +325,34 @@ function harness(
        subagentContext,
        ...(eventDriven
          ? {
@@ -1035,18 +692,7 @@ index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a4475092
          : {}),
        ...(policy === 'none' ? {} : { hooks: hookRegistry }),
        returnContent: true,
-@@ -339,7 +361,9 @@ function harness(
-     return run;
-   };
-   return {
--    setPolicy: (next: typeof policy) => { policy = next; },
-+    setPolicy: (next: typeof policy) => {
-+      policy = next;
-+    },
-     checkpointer,
-     graph,
-     calls,
-@@ -1018,17 +1042,17 @@ describe('graph subagent foreground HITL', () => {
+@@ -1056,17 +1056,17 @@ describe('graph subagent foreground HITL', () => {
            removed
              ? {}
              : {
@@ -1073,7 +719,7 @@ index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a4475092
        };
        const context = source === 'declaration' ? undefined : adapter;
        const run = await h.build(h.graph, undefined, context);
-@@ -1248,30 +1272,30 @@ describe('graph subagent foreground HITL', () => {
+@@ -1286,30 +1286,30 @@ describe('graph subagent foreground HITL', () => {
        expect(h.rightExecute).toHaveBeenCalledTimes(1);
        const files = eventDriven
          ? h.eventCalls.find(
@@ -1119,726 +765,6 @@ index 6488a847c0e4e492354dbb19681f2d30e0ae973e..2512fc16fa446a106fadc593a4475092
          )
        );
        expect(original.get(Constants.EXECUTE_CODE)?.files).toHaveLength(1);
-@@ -1696,37 +1720,63 @@ class OpaqueReviewQuestion {
-   }
- }
- 
--function installStandaloneTeamWorkflow(run: Run<t.IState>, checkpointer: MemorySaver): void {
--  const graphTools = run.Graph?.agentContexts.get('parent')?.graphTools as t.GenericTool[] | undefined;
--  const spawn = graphTools?.find((candidate) => candidate.name === Constants.SUBAGENT);
-+function installStandaloneTeamWorkflow(
-+  run: Run<t.IState>,
-+  checkpointer: MemorySaver
-+): void {
-+  const graphTools = run.Graph?.agentContexts.get('parent')?.graphTools as
-+    | t.GenericTool[]
-+    | undefined;
-+  const spawn = graphTools?.find(
-+    (candidate) => candidate.name === Constants.SUBAGENT
-+  );
-   if (spawn == null) throw new Error('Missing real graph subagent tool');
-   const State = Annotation.Root({
-     ...MessagesAnnotation.spec,
--    runStepState: Annotation<t.RunStepResumeState | undefined>({ reducer: (current, update) => update ?? current, default: () => undefined }),
-+    runStepState: Annotation<t.RunStepResumeState | undefined>({
-+      reducer: (current, update) => update ?? current,
-+      default: () => undefined,
-+    }),
-   });
-   run.graphRunnable = new StateGraph(State)
-     .addNode('team', async (_state, runnable) => {
--      const content = await spawn.invoke({
--        type: 'tool_call', name: Constants.SUBAGENT, id: 'parent-spawn',
--        args: { description: 'Review the task', subagent_type: 'team' },
--      }, { ...runnable, callbacks: [] });
-+      const content = await spawn.invoke(
-+        {
-+          type: 'tool_call',
-+          name: Constants.SUBAGENT,
-+          id: 'parent-spawn',
-+          args: { description: 'Review the task', subagent_type: 'team' },
-+        },
-+        { ...runnable, callbacks: [] }
-+      );
-       return { messages: [new AIMessage(String(content))] };
-     })
--    .addEdge(START, 'team').addEdge('team', END)
-+    .addEdge(START, 'team')
-+    .addEdge('team', END)
-     .compile({ checkpointer: checkpointer });
-   const v2StreamEvents: (
--      input: t.BaseGraphState,
--      runnable: t.RunStreamConfig & { version: 'v2' },
--      options?: Parameters<t.CompiledStateWorkflow['streamEvents']>[2]
--    ) => IterableReadableStream<StreamEvent> = run.graphRunnable.streamEvents;
-+    input: t.BaseGraphState,
-+    runnable: t.RunStreamConfig & { version: 'v2' },
-+    options?: Parameters<t.CompiledStateWorkflow['streamEvents']>[2]
-+  ) => IterableReadableStream<StreamEvent> = run.graphRunnable.streamEvents;
-   const streamEvents = v2StreamEvents.bind(run.graphRunnable);
-   Object.defineProperty(run.graphRunnable, 'streamEvents', {
--    value: (input: t.BaseGraphState, runnable: t.RunStreamConfig, options?: Parameters<t.CompiledStateWorkflow['streamEvents']>[2]) =>
--      IterableReadableStream.fromAsyncGenerator((async function* () {
--        for await (const event of streamEvents(input, { ...runnable, version: 'v2' }, options)) {
--          if (event.run_id === run.id) yield event;
--        }
--      })()),
-+    value: (
-+      input: t.BaseGraphState,
-+      runnable: t.RunStreamConfig,
-+      options?: Parameters<t.CompiledStateWorkflow['streamEvents']>[2]
-+    ) =>
-+      IterableReadableStream.fromAsyncGenerator(
-+        (async function* () {
-+          for await (const event of streamEvents(
-+            input,
-+            { ...runnable, version: 'v2' },
-+            options
-+          )) {
-+            if (event.run_id === run.id) yield event;
-+          }
-+        })()
-+      ),
-   });
- }
- 
-@@ -1735,155 +1785,282 @@ describe('graph subagent resume contracts', () => {
-   test.each(
-     (['resume', 'command'] as const).flatMap((entrypoint) =>
-       (['array', 'map'] as const).flatMap((shape) =>
--        (['unchanged', 'implementation', 'partition'] as const).flatMap((change) => [
--          { entrypoint, shape, change, rebuilt: true },
--          ...(change === 'unchanged' ? [{ entrypoint, shape, change, rebuilt: false }] : []),
--        ])
-+        (['unchanged', 'implementation', 'partition'] as const).flatMap(
-+          (change) => [
-+            { entrypoint, shape, change, rebuilt: true },
-+            ...(change === 'unchanged'
-+              ? [{ entrypoint, shape, change, rebuilt: false }]
-+              : []),
-+          ]
-+        )
-       )
-     )
--  )('singleton checkpoint identity and sidecars: %j', async ({ entrypoint, shape, change, rebuilt }) => {
--    const h = harness(false, false, false, false, true);
--    h.graph.agents = [{ ...h.graph.agents[1], codeSessionKey: 'original-partition' }];
--    h.graph.edges = [];
--    h.graph.entryAgentId = 'left';
--    h.graph.resultAgentId = 'left';
--    const runId = 'singleton-command-resume';
--    const run = await h.build(h.graph, undefined, undefined, runId);
--    await start(run);
--    const pending = run.getInterrupt()?.pendingInterrupts;
--    expect(pending).toHaveLength(1);
--    const first = pending?.[0];
--    if (first == null) throw new Error('Missing singleton approval');
--    expect(h.leftEffect).toHaveBeenCalledTimes(1);
--    const checkpoint = await h.checkpointer.getTuple(config);
--    const rootInterrupt = checkpoint?.pendingWrites?.find(([, channel]) => channel === '__interrupt__')?.[2] as Interrupt | undefined;
--    const saved = getSubagentResumeManifest(rootInterrupt?.value)?.executions[0];
--    if (saved == null) throw new Error('Missing saved child manifest');
--    expect(saved.graphState.toolCallSteps.length).toBeGreaterThan(0);
--    const replacement = jest.fn(async () => 'replacement effect');
--    const definition = {
--      ...h.graph,
--      configId: change === 'implementation' ? 'implementation-v2' : h.graph.configId,
--      agents: h.graph.agents.map((agent) => ({ ...agent })),
--    };
--    if (change === 'implementation') definition.agents[0].tools = [tool(replacement, {
--      name: 'left_tool', description: 'Requires review', schema: z.object({ value: z.string() }),
--    })];
--    if (change === 'partition') definition.agents[0].codeSessionKey = 'changed-partition';
--    const resumed = rebuilt ? await h.build(definition, undefined, undefined, runId) : run;
--    const restoreState = jest.spyOn(Graph.prototype, 'restoreSubagentResumeState');
--    try {
--      const decisions: t.ToolApprovalDecision[] = [{ type: 'approve' }];
--      const resume = shape === 'map' ? { [first.interruptId]: decisions } : decisions;
--      if (entrypoint === 'command') await resumed.processStream(new Command({ resume }), config);
--      else await resumed.resume(resume, config);
--      expect(replacement).not.toHaveBeenCalled();
-+  )(
-+    'singleton checkpoint identity and sidecars: %j',
-+    async ({ entrypoint, shape, change, rebuilt }) => {
-+      const h = harness(false, false, false, false, true);
-+      h.graph.agents = [
-+        { ...h.graph.agents[1], codeSessionKey: 'original-partition' },
-+      ];
-+      h.graph.edges = [];
-+      h.graph.entryAgentId = 'left';
-+      h.graph.resultAgentId = 'left';
-+      const runId = 'singleton-command-resume';
-+      const run = await h.build(h.graph, undefined, undefined, runId);
-+      await start(run);
-+      const pending = run.getInterrupt()?.pendingInterrupts;
-+      expect(pending).toHaveLength(1);
-+      const first = pending?.[0];
-+      if (first == null) throw new Error('Missing singleton approval');
-       expect(h.leftEffect).toHaveBeenCalledTimes(1);
--      if (change !== 'unchanged') {
--        expect(h.leftExecute).not.toHaveBeenCalled();
--        expect(restoreState).not.toHaveBeenCalled();
--        expect(resumed.getRunMessages()?.some((message) => String(message.content).includes('changed'))).toBe(true);
--        return;
-+      const checkpoint = await h.checkpointer.getTuple(config);
-+      const rootInterrupt = checkpoint?.pendingWrites?.find(
-+        ([, channel]) => channel === '__interrupt__'
-+      )?.[2] as Interrupt | undefined;
-+      const saved = getSubagentResumeManifest(rootInterrupt?.value)
-+        ?.executions[0];
-+      if (saved == null) throw new Error('Missing saved child manifest');
-+      expect(saved.graphState.toolCallSteps.length).toBeGreaterThan(0);
-+      const replacement = jest.fn(async () => 'replacement effect');
-+      const definition = {
-+        ...h.graph,
-+        configId:
-+          change === 'implementation' ? 'implementation-v2' : h.graph.configId,
-+        agents: h.graph.agents.map((agent) => ({ ...agent })),
-+      };
-+      if (change === 'implementation')
-+        definition.agents[0].tools = [
-+          tool(replacement, {
-+            name: 'left_tool',
-+            description: 'Requires review',
-+            schema: z.object({ value: z.string() }),
-+          }),
-+        ];
-+      if (change === 'partition')
-+        definition.agents[0].codeSessionKey = 'changed-partition';
-+      const resumed = rebuilt
-+        ? await h.build(definition, undefined, undefined, runId)
-+        : run;
-+      const restoreState = jest.spyOn(
-+        Graph.prototype,
-+        'restoreSubagentResumeState'
-+      );
-+      try {
-+        const decisions: t.ToolApprovalDecision[] = [{ type: 'approve' }];
-+        const resume =
-+          shape === 'map' ? { [first.interruptId]: decisions } : decisions;
-+        if (entrypoint === 'command')
-+          await resumed.processStream(new Command({ resume }), config);
-+        else await resumed.resume(resume, config);
-+        expect(replacement).not.toHaveBeenCalled();
-+        expect(h.leftEffect).toHaveBeenCalledTimes(1);
-+        if (change !== 'unchanged') {
-+          expect(h.leftExecute).not.toHaveBeenCalled();
-+          expect(restoreState).not.toHaveBeenCalled();
-+          expect(
-+            resumed
-+              .getRunMessages()
-+              ?.some((message) => String(message.content).includes('changed'))
-+          ).toBe(true);
-+          return;
-+        }
-+        expect(restoreState).toHaveBeenCalledWith(saved.graphState, runId);
-+        expect(h.leftExecute).toHaveBeenCalledTimes(1);
-+        expect(h.leftExecute.mock.calls[0][0]).toEqual({ value: 'original' });
-+        expect(h.calls.filter((id) => id === 'left')).toHaveLength(2);
-+        expect(resumed.getInterrupt()).toBeUndefined();
-+      } finally {
-+        restoreState.mockRestore();
-       }
--      expect(restoreState).toHaveBeenCalledWith(saved.graphState, runId);
--      expect(h.leftExecute).toHaveBeenCalledTimes(1);
--      expect(h.leftExecute.mock.calls[0][0]).toEqual({ value: 'original' });
--      expect(h.calls.filter((id) => id === 'left')).toHaveLength(2);
--      expect(resumed.getInterrupt()).toBeUndefined();
--    } finally {
--      restoreState.mockRestore();
-     }
--  });
-+  );
- 
--  test.each([
--    { label: 'function', payload: { question: 'Continue?', resolve: () => 'resolved' } },
--    { label: 'symbol', payload: { question: 'Continue?', resolution: Symbol('resolved') } },
--    { label: 'class', payload: new OpaqueReviewQuestion() },
--    { label: 'serializable', payload: { question: 'Continue?', resolution: 'resolved' } },
--  ].flatMap((sample) => (['resume', 'command'] as const).flatMap((entrypoint) => [
--    { ...sample, entrypoint, rebuilt: false },
--    ...(sample.label === 'serializable' ? [{ ...sample, entrypoint, rebuilt: true }] : []),
--  ])))('standalone parallel payload contract: $label $entrypoint rebuilt=$rebuilt', async ({ payload, entrypoint, rebuilt }) => {
--    let releaseCustom: () => void = () => { throw new Error('Custom barrier not initialized'); };
--    const customReady = new Promise<void>((resolve) => { releaseCustom = resolve; });
--    const h = harness(false, false, false, false, false, 'left', customReady);
--    const putWrites = h.checkpointer.putWrites.bind(h.checkpointer);
--    jest.spyOn(h.checkpointer, 'putWrites').mockImplementation(async (...args) => {
--      await putWrites(...args);
--      if (args[1].some(([channel, value]) => channel === '__interrupt__' &&
--        !isToolApprovalInterrupt(getPublicToolInterruptPayload((value as Interrupt).value)))) releaseCustom();
--    });
--    const finished = jest.fn((answer: string) => `custom ${answer}`);
--    h.graph.agents[1].graphTools = [tool(async () => {
--      return finished(interrupt<typeof payload, string>(payload));
--    }, { name: 'left_tool', description: 'Ask a question', schema: z.object({ value: z.string() }) })];
--    const run = await h.build();
--    installStandaloneTeamWorkflow(run, h.checkpointer);
--    await start(run);
--    const result = run.getInterrupt<typeof payload | t.ToolApprovalInterruptPayload>();
--    expect(isToolApprovalInterrupt(result?.payload)).toBe(true);
--    expect(result?.pendingInterrupts).toHaveLength(2);
--    const approval = result?.pendingInterrupts?.find((entry) => isToolApprovalInterrupt(entry.payload));
--    const custom = result?.pendingInterrupts?.find((entry) => !isToolApprovalInterrupt(entry.payload));
--    if (approval == null || custom == null || !isToolApprovalInterrupt(approval.payload)) throw new Error('Missing mixed proposals');
--    expect(custom.payload).toStrictEqual(payload);
--    expect(JSON.stringify(result)).not.toMatch(/__librechat|approvalReplays|checkpoints/);
--    approval.payload.action_requests[0].arguments.value = 'host mutation';
--    approval.payload.review_configs[0].allowed_decisions.length = 0;
--    if (approval.payload.subagent != null) approval.payload.subagent.agent_id = 'foreign-member';
--    const reread = run.getInterrupt();
--    const isolated = reread?.pendingInterrupts?.find((entry) => entry.interruptId === approval.interruptId)?.payload;
--    if (!isToolApprovalInterrupt(isolated)) throw new Error('Missing isolated approval');
--    expect(isolated.action_requests[0].arguments).toEqual({ value: 'original' });
--    expect(isolated.review_configs[0].allowed_decisions).toContain('approve');
--    expect(isolated.subagent?.agent_id).toBe('right');
--    const resumed = rebuilt ? await h.build() : run;
--    if (rebuilt) installStandaloneTeamWorkflow(resumed, h.checkpointer);
--    const decisions = { [approval.interruptId]: [{ type: 'approve' }], [custom.interruptId]: 'resolved' };
--    if (entrypoint === 'command') await resumed.processStream(new Command({ resume: decisions }), config);
--    else await resumed.resume(decisions, config);
--    expect(resumed.getInterrupt()).toBeUndefined();
--    expect(h.rightExecute).toHaveBeenCalledTimes(1);
--    expect(h.rightExecute.mock.calls[0][0]).toEqual({ value: 'original' });
--    expect(finished).toHaveBeenCalledWith('resolved');
--    expect(finished).toHaveBeenCalledTimes(1);
--    expect(h.calls.filter((id) => id === 'entry')).toHaveLength(1);
--    expect(h.calls.filter((id) => id === 'result')).toHaveLength(1);
--  });
-+  test.each(
-+    [
-+      {
-+        label: 'function',
-+        payload: { question: 'Continue?', resolve: () => 'resolved' },
-+      },
-+      {
-+        label: 'symbol',
-+        payload: { question: 'Continue?', resolution: Symbol('resolved') },
-+      },
-+      { label: 'class', payload: new OpaqueReviewQuestion() },
-+      {
-+        label: 'serializable',
-+        payload: { question: 'Continue?', resolution: 'resolved' },
-+      },
-+    ].flatMap((sample) =>
-+      (['resume', 'command'] as const).flatMap((entrypoint) => [
-+        { ...sample, entrypoint, rebuilt: false },
-+        ...(sample.label === 'serializable'
-+          ? [{ ...sample, entrypoint, rebuilt: true }]
-+          : []),
-+      ])
-+    )
-+  )(
-+    'standalone parallel payload contract: $label $entrypoint rebuilt=$rebuilt',
-+    async ({ payload, entrypoint, rebuilt }) => {
-+      let releaseCustom: () => void = () => {
-+        throw new Error('Custom barrier not initialized');
-+      };
-+      const customReady = new Promise<void>((resolve) => {
-+        releaseCustom = resolve;
-+      });
-+      const h = harness(false, false, false, false, false, 'left', customReady);
-+      const putWrites = h.checkpointer.putWrites.bind(h.checkpointer);
-+      jest
-+        .spyOn(h.checkpointer, 'putWrites')
-+        .mockImplementation(async (...args) => {
-+          await putWrites(...args);
-+          if (
-+            args[1].some(
-+              ([channel, value]) =>
-+                channel === '__interrupt__' &&
-+                !isToolApprovalInterrupt(
-+                  getPublicToolInterruptPayload((value as Interrupt).value)
-+                )
-+            )
-+          )
-+            releaseCustom();
-+        });
-+      const finished = jest.fn((answer: string) => `custom ${answer}`);
-+      h.graph.agents[1].graphTools = [
-+        tool(
-+          async () => {
-+            return finished(interrupt<typeof payload, string>(payload));
-+          },
-+          {
-+            name: 'left_tool',
-+            description: 'Ask a question',
-+            schema: z.object({ value: z.string() }),
-+          }
-+        ),
-+      ];
-+      const run = await h.build();
-+      installStandaloneTeamWorkflow(run, h.checkpointer);
-+      await start(run);
-+      const result = run.getInterrupt<
-+        typeof payload | t.ToolApprovalInterruptPayload
-+      >();
-+      expect(isToolApprovalInterrupt(result?.payload)).toBe(true);
-+      expect(result?.pendingInterrupts).toHaveLength(2);
-+      const approval = result?.pendingInterrupts?.find((entry) =>
-+        isToolApprovalInterrupt(entry.payload)
-+      );
-+      const custom = result?.pendingInterrupts?.find(
-+        (entry) => !isToolApprovalInterrupt(entry.payload)
-+      );
-+      if (
-+        approval == null ||
-+        custom == null ||
-+        !isToolApprovalInterrupt(approval.payload)
-+      )
-+        throw new Error('Missing mixed proposals');
-+      expect(custom.payload).toStrictEqual(payload);
-+      expect(JSON.stringify(result)).not.toMatch(
-+        /__librechat|approvalReplays|checkpoints/
-+      );
-+      approval.payload.action_requests[0].arguments.value = 'host mutation';
-+      approval.payload.review_configs[0].allowed_decisions.length = 0;
-+      if (approval.payload.subagent != null)
-+        approval.payload.subagent.agent_id = 'foreign-member';
-+      const reread = run.getInterrupt();
-+      const isolated = reread?.pendingInterrupts?.find(
-+        (entry) => entry.interruptId === approval.interruptId
-+      )?.payload;
-+      if (!isToolApprovalInterrupt(isolated))
-+        throw new Error('Missing isolated approval');
-+      expect(isolated.action_requests[0].arguments).toEqual({
-+        value: 'original',
-+      });
-+      expect(isolated.review_configs[0].allowed_decisions).toContain('approve');
-+      expect(isolated.subagent?.agent_id).toBe('right');
-+      const resumed = rebuilt ? await h.build() : run;
-+      if (rebuilt) installStandaloneTeamWorkflow(resumed, h.checkpointer);
-+      const decisions = {
-+        [approval.interruptId]: [{ type: 'approve' }],
-+        [custom.interruptId]: 'resolved',
-+      };
-+      if (entrypoint === 'command')
-+        await resumed.processStream(new Command({ resume: decisions }), config);
-+      else await resumed.resume(decisions, config);
-+      expect(resumed.getInterrupt()).toBeUndefined();
-+      expect(h.rightExecute).toHaveBeenCalledTimes(1);
-+      expect(h.rightExecute.mock.calls[0][0]).toEqual({ value: 'original' });
-+      expect(finished).toHaveBeenCalledWith('resolved');
-+      expect(finished).toHaveBeenCalledTimes(1);
-+      expect(h.calls.filter((id) => id === 'entry')).toHaveLength(1);
-+      expect(h.calls.filter((id) => id === 'result')).toHaveLength(1);
-+    }
-+  );
- 
--  test.each([false, true].flatMap((rebuilt) => ['left', 'right', 'both'].map((addressed) => ({ rebuilt, addressed }))))(
--    'direct parallel Commands preserve pending authority and effects: %j', async ({ rebuilt, addressed }) => {
-+  test.each(
-+    [false, true].flatMap((rebuilt) =>
-+      ['left', 'right', 'both'].map((addressed) => ({ rebuilt, addressed }))
-+    )
-+  )(
-+    'direct parallel Commands preserve pending authority and effects: %j',
-+    async ({ rebuilt, addressed }) => {
-       const h = harness(false, false, false, false, true);
-       const run = await h.build();
-       await start(run);
-       const pending = run.getInterrupt()?.pendingInterrupts;
-       expect(pending).toHaveLength(2);
--      const decisions = Object.fromEntries((pending ?? []).filter((entry) => {
--        if (!isToolApprovalInterrupt(entry.payload)) throw new Error('Missing approval');
--        return addressed === 'both' || entry.payload.subagent?.agent_id === addressed;
--      }).map((entry) => [entry.interruptId, [{ type: 'approve' }]]));
-+      const decisions = Object.fromEntries(
-+        (pending ?? [])
-+          .filter((entry) => {
-+            if (!isToolApprovalInterrupt(entry.payload))
-+              throw new Error('Missing approval');
-+            return (
-+              addressed === 'both' ||
-+              entry.payload.subagent?.agent_id === addressed
-+            );
-+          })
-+          .map((entry) => [entry.interruptId, [{ type: 'approve' }]])
-+      );
-       const resumed = rebuilt ? await h.build() : run;
-       if (resumed.graphRunnable == null) throw new Error('Missing graph');
-       const stream = jest.spyOn(resumed.graphRunnable, 'streamEvents');
-       const copySession = jest.spyOn(HookRegistry.prototype, 'copySession');
--      const callerConfig = { ...config, configurable: {
--        ...config.configurable,
--        [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: { version: 999 },
--        [SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY]: 'untrusted-attempt',
--      } };
--      await resumed.processStream(new Command({ resume: decisions }), callerConfig);
-+      const callerConfig = {
-+        ...config,
-+        configurable: {
-+          ...config.configurable,
-+          [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: { version: 999 },
-+          [SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY]: 'untrusted-attempt',
-+        },
-+      };
-+      await resumed.processStream(
-+        new Command({ resume: decisions }),
-+        callerConfig
-+      );
-       for (const entry of pending ?? []) {
--        if (isToolApprovalInterrupt(entry.payload) && entry.payload.hook_session_id != null)
--          expect(copySession).toHaveBeenCalledWith(entry.payload.hook_session_id, resumed.id);
-+        if (
-+          isToolApprovalInterrupt(entry.payload) &&
-+          entry.payload.hook_session_id != null
-+        )
-+          expect(copySession).toHaveBeenCalledWith(
-+            entry.payload.hook_session_id,
-+            resumed.id
-+          );
-       }
-       const restored = stream.mock.calls[0][1].configurable;
--      expect(restored?.[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]).toMatchObject({ version: 1 });
-+      expect(restored?.[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]).toMatchObject({
-+        version: 1,
-+      });
-       const firstAttempt = restored?.[SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY];
-       expect(typeof firstAttempt).toBe('string');
-       expect(firstAttempt).not.toBe('untrusted-attempt');
--      expect(callerConfig.configurable[SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY]).toBe('untrusted-attempt');
--      expect(h.leftExecute).toHaveBeenCalledTimes(addressed === 'right' ? 0 : 1);
--      expect(h.rightExecute).toHaveBeenCalledTimes(addressed === 'left' ? 0 : 1);
-+      expect(
-+        callerConfig.configurable[SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY]
-+      ).toBe('untrusted-attempt');
-+      expect(h.leftExecute).toHaveBeenCalledTimes(
-+        addressed === 'right' ? 0 : 1
-+      );
-+      expect(h.rightExecute).toHaveBeenCalledTimes(
-+        addressed === 'left' ? 0 : 1
-+      );
-       if (addressed !== 'both') {
-         const remaining = resumed.getInterrupt()?.pendingInterrupts;
-         expect(remaining).toHaveLength(1);
-@@ -1892,9 +2069,18 @@ describe('graph subagent resume contracts', () => {
-         const again = await h.build();
-         if (again.graphRunnable == null) throw new Error('Missing graph');
-         const nextStream = jest.spyOn(again.graphRunnable, 'streamEvents');
--        await again.processStream(new Command({ resume: { [last.interruptId]: [{ type: 'approve' }] } }), config);
-+        await again.processStream(
-+          new Command({
-+            resume: { [last.interruptId]: [{ type: 'approve' }] },
-+          }),
-+          config
-+        );
-         expect(again.getInterrupt()).toBeUndefined();
--        expect(nextStream.mock.calls[0][1].configurable?.[SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY]).not.toBe(firstAttempt);
-+        expect(
-+          nextStream.mock.calls[0][1].configurable?.[
-+            SUBAGENT_RESUME_ATTEMPT_CONFIG_KEY
-+          ]
-+        ).not.toBe(firstAttempt);
-       } else expect(resumed.getInterrupt()).toBeUndefined();
-       expect(h.leftExecute).toHaveBeenCalledTimes(1);
-       expect(h.rightExecute).toHaveBeenCalledTimes(1);
-@@ -1906,7 +2092,8 @@ describe('graph subagent resume contracts', () => {
-   );
- 
-   test.each(['manifest-version', 'user'] as const)(
--    'direct Commands reject foreign or malformed checkpoint authority: %s', async (change) => {
-+    'direct Commands reject foreign or malformed checkpoint authority: %s',
-+    async (change) => {
-       const h = harness();
-       h.graph.agents = [h.graph.agents[1]];
-       h.graph.edges = [];
-@@ -1927,77 +2114,142 @@ describe('graph subagent resume contracts', () => {
-           ...snapshot,
-           tasks: snapshot.tasks.map((task) => ({
-             ...task,
--            ...(task.state != null && 'tasks' in task.state ? { state: corruptSnapshot(task.state) } : {}),
-+            ...(task.state != null && 'tasks' in task.state
-+              ? { state: corruptSnapshot(task.state) }
-+              : {}),
-             interrupts: task.interrupts.map((stored) => {
-               let body = stored.value;
--              while (getRunStepResumeState(body) != null) body = stripRunStepResumeState(body);
--              if (body == null || typeof body !== 'object') throw new Error('Missing checkpoint envelope');
--              const corrupted = { ...body, [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: { version: 999, executions: [] } };
-+              while (getRunStepResumeState(body) != null)
-+                body = stripRunStepResumeState(body);
-+              if (body == null || typeof body !== 'object')
-+                throw new Error('Missing checkpoint envelope');
-+              const corrupted = {
-+                ...body,
-+                [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: {
-+                  version: 999,
-+                  executions: [],
-+                },
-+              };
-               const state = getRunStepResumeState(stored.value);
--              const value = state == null ? corrupted : attachRunStepResumeState(corrupted, state);
--              expect(stripRunStepResumeState(value)).toHaveProperty([SUBAGENT_RESUME_MANIFEST_CONFIG_KEY, 'version'], 999);
-+              const value =
-+                state == null
-+                  ? corrupted
-+                  : attachRunStepResumeState(corrupted, state);
-+              expect(stripRunStepResumeState(value)).toHaveProperty(
-+                [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY, 'version'],
-+                999
-+              );
-               injected = true;
-               return { ...stored, value };
-             }),
-           })),
-         });
--        jest.spyOn(workflow, 'getState').mockImplementation(async (...args) =>
--          corruptSnapshot(await getState(...args))
--        );
-+        jest
-+          .spyOn(workflow, 'getState')
-+          .mockImplementation(async (...args) =>
-+            corruptSnapshot(await getState(...args))
-+          );
-       }
--      const callerConfig = change === 'user'
--        ? { ...config, configurable: { ...config.configurable, user_id: 'foreign-user' } } : config;
--      const resume = rebuilt.processStream(new Command({ resume: { [first.interruptId]: [{ type: 'approve' }] } }), callerConfig);
-+      const callerConfig =
-+        change === 'user'
-+          ? {
-+              ...config,
-+              configurable: { ...config.configurable, user_id: 'foreign-user' },
-+            }
-+          : config;
-+      const resume = rebuilt.processStream(
-+        new Command({ resume: { [first.interruptId]: [{ type: 'approve' }] } }),
-+        callerConfig
-+      );
-       if (change === 'manifest-version') {
--        await expect(resume).rejects.toThrow('Invalid subagent resume manifest');
-+        await expect(resume).rejects.toThrow(
-+          'Invalid subagent resume manifest'
-+        );
-         expect(injected).toBe(true);
--        expect(() => rebuilt.getInterrupt()).toThrow('Invalid subagent resume manifest');
-+        expect(() => rebuilt.getInterrupt()).toThrow(
-+          'Invalid subagent resume manifest'
-+        );
-       } else await expect(resume).rejects.toThrow('execution owner changed');
-       expect(h.leftExecute).not.toHaveBeenCalled();
-       expect(h.rightExecute).not.toHaveBeenCalled();
-     }
-   );
--
- });
- 
- describe('graph member checkpoint approval barriers', () => {
-   test.each([
--    ...[false, true].flatMap((eventDriven) => [false, true].flatMap((rebuilt) =>
--      ['resume', 'command'].map((entrypoint) => ({ eventDriven, rebuilt, entrypoint, policy: 'allow', decision: 'approve' }))
--    )),
--    ...[false, true].flatMap((eventDriven) => ['reject', 'edit', 'respond'].map((decision) => ({ eventDriven, rebuilt: true, entrypoint: 'resume', policy: 'none', decision }))),
--  ])('keeps the unaddressed member paused and resumes it explicitly: %j', async ({ eventDriven, rebuilt, entrypoint, policy, decision }) => {
--    const h = harness(eventDriven, false, false, false, true);
--    const run = await h.build();
--    await start(run);
--    const pending = run.getInterrupt()?.pendingInterrupts;
--    expect(pending).toHaveLength(2);
--    const selectedName = entrypoint === 'command' ? 'right' : 'left';
--    const selected = pending?.find((entry) => isToolApprovalInterrupt(entry.payload) && entry.payload.subagent?.agent_id === selectedName);
--    const sibling = pending?.find((entry) => entry !== selected);
--    if (selected == null || sibling == null) throw new Error('Missing member approvals');
--    h.setPolicy(policy === 'none' ? 'none' : 'allow');
--    const resumed = rebuilt ? await h.build() : run;
--    let value: t.ToolApprovalDecision = { type: 'approve' };
--    if (decision === 'reject') value = { type: 'reject', reason: 'Not this task' };
--    else if (decision === 'edit') value = { type: 'edit', updatedInput: { value: 'reviewed' } };
--    else if (decision === 'respond') value = { type: 'respond', responseText: 'Human result' };
--    const decisions = { [selected.interruptId]: [value] };
--    if (entrypoint === 'command') await resumed.processStream(new Command({ resume: decisions }), config);
--    else await resumed.resume(decisions, config);
--    const selectedEffect = selectedName === 'left' ? h.leftExecute : h.rightExecute;
--    const siblingEffect = selectedName === 'left' ? h.rightExecute : h.leftExecute;
--    expect(selectedEffect.mock.calls.length).toBe(decision === 'reject' || decision === 'respond' ? 0 : 1);
--    expect(siblingEffect.mock.calls.length).toBe(0);
--    if (decision === 'edit') expect(selectedEffect.mock.calls[0][0]).toEqual({ value: 'reviewed' });
--    expect(resumed.getInterrupt()?.pendingInterrupts).toEqual([sibling]);
--    const finished = rebuilt ? await h.build() : resumed;
--    await finished.resume({ [sibling.interruptId]: [{ type: 'approve' }] }, config);
--    expect(finished.getInterrupt()).toBeUndefined();
--    expect(siblingEffect).toHaveBeenCalledTimes(1);
--    expect(h.leftEffect).toHaveBeenCalledTimes(1);
--    expect(h.rightEffect).toHaveBeenCalledTimes(1);
--    expect(h.calls.filter((id) => id === 'entry')).toHaveLength(1);
--    expect(h.calls.filter((id) => id === 'result')).toHaveLength(1);
--  });
-+    ...[false, true].flatMap((eventDriven) =>
-+      [false, true].flatMap((rebuilt) =>
-+        ['resume', 'command'].map((entrypoint) => ({
-+          eventDriven,
-+          rebuilt,
-+          entrypoint,
-+          policy: 'allow',
-+          decision: 'approve',
-+        }))
-+      )
-+    ),
-+    ...[false, true].flatMap((eventDriven) =>
-+      ['reject', 'edit', 'respond'].map((decision) => ({
-+        eventDriven,
-+        rebuilt: true,
-+        entrypoint: 'resume',
-+        policy: 'none',
-+        decision,
-+      }))
-+    ),
-+  ])(
-+    'keeps the unaddressed member paused and resumes it explicitly: %j',
-+    async ({ eventDriven, rebuilt, entrypoint, policy, decision }) => {
-+      const h = harness(eventDriven, false, false, false, true);
-+      const run = await h.build();
-+      await start(run);
-+      const pending = run.getInterrupt()?.pendingInterrupts;
-+      expect(pending).toHaveLength(2);
-+      const selectedName = entrypoint === 'command' ? 'right' : 'left';
-+      const selected = pending?.find(
-+        (entry) =>
-+          isToolApprovalInterrupt(entry.payload) &&
-+          entry.payload.subagent?.agent_id === selectedName
-+      );
-+      const sibling = pending?.find((entry) => entry !== selected);
-+      if (selected == null || sibling == null)
-+        throw new Error('Missing member approvals');
-+      h.setPolicy(policy === 'none' ? 'none' : 'allow');
-+      const resumed = rebuilt ? await h.build() : run;
-+      let value: t.ToolApprovalDecision = { type: 'approve' };
-+      if (decision === 'reject')
-+        value = { type: 'reject', reason: 'Not this task' };
-+      else if (decision === 'edit')
-+        value = { type: 'edit', updatedInput: { value: 'reviewed' } };
-+      else if (decision === 'respond')
-+        value = { type: 'respond', responseText: 'Human result' };
-+      const decisions = { [selected.interruptId]: [value] };
-+      if (entrypoint === 'command')
-+        await resumed.processStream(new Command({ resume: decisions }), config);
-+      else await resumed.resume(decisions, config);
-+      const selectedEffect =
-+        selectedName === 'left' ? h.leftExecute : h.rightExecute;
-+      const siblingEffect =
-+        selectedName === 'left' ? h.rightExecute : h.leftExecute;
-+      expect(selectedEffect.mock.calls.length).toBe(
-+        decision === 'reject' || decision === 'respond' ? 0 : 1
-+      );
-+      expect(siblingEffect.mock.calls.length).toBe(0);
-+      if (decision === 'edit')
-+        expect(selectedEffect.mock.calls[0][0]).toEqual({ value: 'reviewed' });
-+      expect(resumed.getInterrupt()?.pendingInterrupts).toEqual([sibling]);
-+      const finished = rebuilt ? await h.build() : resumed;
-+      await finished.resume(
-+        { [sibling.interruptId]: [{ type: 'approve' }] },
-+        config
-+      );
-+      expect(finished.getInterrupt()).toBeUndefined();
-+      expect(siblingEffect).toHaveBeenCalledTimes(1);
-+      expect(h.leftEffect).toHaveBeenCalledTimes(1);
-+      expect(h.rightEffect).toHaveBeenCalledTimes(1);
-+      expect(h.calls.filter((id) => id === 'entry')).toHaveLength(1);
-+      expect(h.calls.filter((id) => id === 'result')).toHaveLength(1);
-+    }
-+  );
- });
 diff --git a/src/specs/graph-subagent.test.ts b/src/specs/graph-subagent.test.ts
 index 819c39c8562800e59db509d90eb0a5323dbcdebf..194c3c4691a75995e2ba522effd32212281c779f 100644
 --- a/src/specs/graph-subagent.test.ts
@@ -2423,7 +1349,7 @@ index af790cad595fbd15c6f228670f7cbd9bf3619f81..798ce04119d22dc7f4c007fbaa76a004
        expect(h[other]).toHaveBeenCalledTimes(1);
        expect(h.leftEffect).toHaveBeenCalledTimes(1);
 diff --git a/src/specs/root-replay-isolation.test.ts b/src/specs/root-replay-isolation.test.ts
-index 861e068c1017b17f7734acf99083f079a8b8c93b..4ee4a9f4f6cb0f07f0303c13d498ecb923495310 100644
+index 6eecaffe0eb6845ce09c559c3dfdcd21f5f20641..7e36749ad98c9199418a9489294dd2731cbe1b82 100644
 --- a/src/specs/root-replay-isolation.test.ts
 +++ b/src/specs/root-replay-isolation.test.ts
 @@ -72,10 +72,10 @@ class IsolatedTaskModel extends FakeListChatModel {
@@ -2441,57 +1367,6 @@ index 861e068c1017b17f7734acf99083f079a8b8c93b..4ee4a9f4f6cb0f07f0303c13d498ecb9
        if (owner === 'worker' && task == null)
          throw new Error('Missing child task description');
        yield new ChatGenerationChunk({
-@@ -401,18 +401,36 @@ describe('parallel root replay isolation', () => {
- 
- describe('delegated approval principal authority', () => {
-   afterEach(() => jest.restoreAllMocks());
--  test.each([false, true])('rejects a foreign principal without restarting child work, rebuilt=%s', async (rebuilt) => {
--    const h = harness();
--    const run = await h.build();
--    await run.processStream({ messages: [new HumanMessage('Do both tasks')] }, config);
--    expect(run.getInterrupt()?.pendingInterrupts).toHaveLength(2);
--    const resumed = rebuilt ? await h.build() : run;
--    const failure = await resumed.resume(approve(run), { ...config, configurable: { ...config.configurable, user_id: 'other-user' } })
--      .then(() => undefined, (error: Error) => error);
--    const errors = failure instanceof AggregateError ? failure.errors : [failure];
--    expect(errors.length).toBeGreaterThan(0);
--    for (const error of errors) expect(error instanceof Error && error.message.includes('execution owner changed')).toBe(true);
--    expect(h.effects).not.toHaveBeenCalled();
--    expect(h.hostEffects).not.toHaveBeenCalled();
--  });
-+  test.each([false, true])(
-+    'rejects a foreign principal without restarting child work, rebuilt=%s',
-+    async (rebuilt) => {
-+      const h = harness();
-+      const run = await h.build();
-+      await run.processStream(
-+        { messages: [new HumanMessage('Do both tasks')] },
-+        config
-+      );
-+      expect(run.getInterrupt()?.pendingInterrupts).toHaveLength(2);
-+      const resumed = rebuilt ? await h.build() : run;
-+      const failure = await resumed
-+        .resume(approve(run), {
-+          ...config,
-+          configurable: { ...config.configurable, user_id: 'other-user' },
-+        })
-+        .then(
-+          () => undefined,
-+          (error: Error) => error
-+        );
-+      const errors =
-+        failure instanceof AggregateError ? failure.errors : [failure];
-+      expect(errors.length).toBeGreaterThan(0);
-+      for (const error of errors)
-+        expect(
-+          error instanceof Error &&
-+            error.message.includes('execution owner changed')
-+        ).toBe(true);
-+      expect(h.effects).not.toHaveBeenCalled();
-+      expect(h.hostEffects).not.toHaveBeenCalled();
-+    }
-+  );
- });
 diff --git a/src/specs/root-subagent-hitl.test.ts b/src/specs/root-subagent-hitl.test.ts
 index 775c0e9ae24947f9daf3595e3e625d1c0029dbd4..ef18841b2cf4524543462962acd90ddc6c8a34bd 100644
 --- a/src/specs/root-subagent-hitl.test.ts
@@ -2627,10 +1502,10 @@ index 81a5f2b8015769d51e4bbd2d43039f5eff046db8..794f97a0cf2180dd47396941591a7288
 +  );
  });
 diff --git a/src/tools/ToolNode.ts b/src/tools/ToolNode.ts
-index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180ea17a628 100644
+index 6226687cfa6d33fa81dd9ffd0052b6e99fe430fb..241bf7dcdd366b95ce3eb3da39d11f4239ce1943 100644
 --- a/src/tools/ToolNode.ts
 +++ b/src/tools/ToolNode.ts
-@@ -547,13 +547,13 @@ function buildToolApprovalInterruptPayload(
+@@ -624,13 +624,13 @@ function buildToolApprovalInterruptPayload(
      executingAgentId != null &&
      executingAgentId !== ''
        ? {
@@ -2651,7 +1526,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
        : {}),
      type: 'tool_approval',
      ...(hookSessionId == null || hookSessionId === ''
-@@ -1075,9 +1075,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -1199,9 +1199,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
            assistantBatch == null || getToolBatchReplayScope(config) == null
              ? undefined
              : getAssistantBatchReplayKey(
@@ -2664,7 +1539,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
          const replayOwner = getToolBatchReplayOwner(
            config,
            this.executingAgentId ?? this.agentId ?? ''
-@@ -1116,27 +1116,27 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -1255,27 +1255,27 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
            isChildReplay =
              reviewEvidence?.owner != null
                ? isChildToolReplayOwner(
@@ -2704,7 +1579,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
              : undefined;
          if (replayResumeStatus === 'unverifiable' && hasApprovalAuthorization) {
            throw new Error(
-@@ -1259,11 +1259,11 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -1398,11 +1398,11 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
              activeReplayKey == null
                ? new Map<string, Map<string, SettledDirectToolResult>>()
                : new Map([
@@ -2721,7 +1596,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
            const turnState = this.createSubagentResumeState();
            const activeCallIds = new Set(
              assistantBatch?.message.tool_calls?.map((call) => call.id)
-@@ -1401,27 +1401,27 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -1549,27 +1549,27 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        this.executingAgentId == null
          ? options
          : {
@@ -2770,7 +1645,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
      return withLangfuseRuntimeScope(
        resolveLangfuseRuntimeScope({
          runLangfuse: this.runLangfuse,
-@@ -1740,7 +1740,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -2249,7 +2249,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          ? config.configurable
          : stripToolApprovalReviewConfig(
              config.configurable as Record<string, unknown> | undefined
@@ -2779,7 +1654,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
      };
      const runtime: ToolRuntime<T> = {
        ...toolConfig,
-@@ -2268,13 +2268,13 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -2830,13 +2830,13 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
              handlerError:
                handlerError instanceof Error
                  ? {
@@ -2799,7 +1674,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
            });
          }
        }
-@@ -2470,10 +2470,10 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -3062,10 +3062,10 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        call.id == null || call.id === ''
          ? undefined
          : createToolApprovalReplayKey(
@@ -2814,7 +1689,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
      const approvalReplaySessionId = getToolApprovalReplaySessionId(
        config,
        runId
-@@ -2482,9 +2482,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -3074,9 +3074,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        approvalReplayKey == null
          ? undefined
          : hookRegistry?.getPendingToolApproval(
@@ -2827,8 +1702,8 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
      const replayOwner = getToolBatchReplayOwner(
        config,
        this.executingAgentId ?? this.agentId ?? ''
-@@ -2633,46 +2633,46 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
-       const preResult: AggregatedHookResult | undefined =
+@@ -3234,31 +3234,31 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+       const rawPreResult: AggregatedHookResult | undefined =
          hookRegistry == null
            ? {
 -            additionalContexts: [],
@@ -2881,38 +1756,9 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +            }).catch((): AggregatedHookResult | undefined =>
 +              approvalReviewEvidence == null &&
                !isBackgroundDenyMode(this.humanInTheLoop)
--              ? undefined
--              : {
--                decision: 'deny',
--                reason: isBackgroundDenyMode(this.humanInTheLoop)
--                  ? 'Approval policy could not be evaluated'
--                  : 'Approval policy could not be evaluated on resume',
--                ...(isBackgroundDenyMode(this.humanInTheLoop)
--                  ? { hasHookFailures: true }
--                  : {}),
--                additionalContexts: [],
--                injectedMessages: [],
--                errors: [],
--              }
--          );
-+                ? undefined
-+                : {
-+                    decision: 'deny',
-+                    reason: isBackgroundDenyMode(this.humanInTheLoop)
-+                      ? 'Approval policy could not be evaluated'
-+                      : 'Approval policy could not be evaluated on resume',
-+                    ...(isBackgroundDenyMode(this.humanInTheLoop)
-+                      ? { hasHookFailures: true }
-+                      : {}),
-+                    additionalContexts: [],
-+                    injectedMessages: [],
-+                    errors: [],
-+                  }
-+            );
- 
-       if (preResult != null && preResult.additionalContexts.length > 0) {
-         replayAdditionalContexts.push(...preResult.additionalContexts);
-@@ -2763,9 +2763,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+               ? {
+                 hasHookFailures: true,
+@@ -3381,9 +3381,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
              const reason = isBackgroundDenyMode(this.humanInTheLoop)
                ? this.backgroundApprovalReason(call.name, preResult.reason)
                : this.resolveAskDecisionForDirectTool(
@@ -2925,7 +1771,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
              return persistOutput(
                this.blockDirectCall({
                  call,
-@@ -3048,9 +3048,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -3721,9 +3721,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
              typeof output.content === 'string'
                ? output.content
                : serializeStructuredValueBounded(
@@ -2938,7 +1784,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
            stepId,
            turn,
          },
-@@ -3798,43 +3798,43 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -4594,9 +4594,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          hookRegistry == null
            ? preToolCalls.map(() => HOOK_FALLBACK)
            : await Promise.all(
@@ -2951,72 +1797,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
                    toolUseId == null
                      ? undefined
                      : createToolApprovalReplayKey(
--                      config,
--                      this.executingAgentId ?? this.agentId ?? '',
--                      toolUseId
--                    );
--              return executeHooks({
--                registry: hookRegistry,
--                input: {
--                  hook_event_name: 'PreToolUse',
--                  runId,
--                  threadId,
--                  agentId: this.agentId,
--                  executionContext: this.executionContext,
--                  executingAgentId: this.executingAgentId,
--                  toolName: entry.call.name,
--                  toolInput: entry.args,
--                  toolUseId: entry.call.id!,
--                  stepId: entry.stepId,
--                  turn: this.toolUsageCount.get(entry.call.name) ?? 0,
--                },
--                sessionId: runId,
--                matchQuery: entry.call.name,
--                onceReplayKey: approvalReplayKey,
--                onceReplaySessionId: approvalReplaySessionId,
--              }).catch(
--                (): AggregatedHookResult =>
--                  isBackgroundDenyMode(this.humanInTheLoop)
--                    ? { ...HOOK_FALLBACK, hasHookFailures: true }
--                    : HOOK_FALLBACK
--              );
--            })
--          );
-+                        config,
-+                        this.executingAgentId ?? this.agentId ?? '',
-+                        toolUseId
-+                      );
-+                return executeHooks({
-+                  registry: hookRegistry,
-+                  input: {
-+                    hook_event_name: 'PreToolUse',
-+                    runId,
-+                    threadId,
-+                    agentId: this.agentId,
-+                    executionContext: this.executionContext,
-+                    executingAgentId: this.executingAgentId,
-+                    toolName: entry.call.name,
-+                    toolInput: entry.args,
-+                    toolUseId: entry.call.id!,
-+                    stepId: entry.stepId,
-+                    turn: this.toolUsageCount.get(entry.call.name) ?? 0,
-+                  },
-+                  sessionId: runId,
-+                  matchQuery: entry.call.name,
-+                  onceReplayKey: approvalReplayKey,
-+                  onceReplaySessionId: approvalReplaySessionId,
-+                }).catch(
-+                  (): AggregatedHookResult =>
-+                    isBackgroundDenyMode(this.humanInTheLoop)
-+                      ? { ...HOOK_FALLBACK, hasHookFailures: true }
-+                      : HOOK_FALLBACK
-+                );
-+              })
-+            );
- 
-       type PendingEntry = (typeof preToolCalls)[number];
- 
-@@ -4024,9 +4024,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -4852,9 +4852,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
                entry,
                isBackgroundDenyMode(this.humanInTheLoop)
                  ? this.backgroundApprovalReason(
@@ -3029,7 +1810,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
                  : (hookResult.reason ?? 'Blocked by hook')
              );
              continue;
-@@ -4546,68 +4546,68 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -5423,51 +5423,51 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          dispatchRequests.length === 0
            ? Promise.resolve([] as t.ToolExecuteResult[])
            : new Promise<t.ToolExecuteResult[]>((resolve, reject) => {
@@ -3117,53 +1898,11 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +                ...(canEmitEarlyCompletions && { onResult }),
 +              };
  
--            void safeDispatchCustomEvent(
--              GraphEvents.ON_TOOL_CALLS_DISPATCHED,
--              createToolCallsDispatchedEvent(config, dispatchRequests),
--              config
--            );
--            void safeDispatchCustomEvent(
--              GraphEvents.ON_TOOL_EXECUTE,
--              batchRequest,
--              config
--            )
--              .then(() => {
--                dispatchSettled = true;
--                maybeResolve();
--              })
--              .catch(reject);
--          });
-+              void safeDispatchCustomEvent(
-+                GraphEvents.ON_TOOL_CALLS_DISPATCHED,
-+                createToolCallsDispatchedEvent(config, dispatchRequests),
-+                config
-+              );
-+              void safeDispatchCustomEvent(
-+                GraphEvents.ON_TOOL_EXECUTE,
-+                batchRequest,
-+                config
-+              )
-+                .then(() => {
-+                  dispatchSettled = true;
-+                  maybeResolve();
-+                })
-+                .catch(reject);
-+            });
- 
-       const eagerResultsPromise = Promise.all(
-         eagerExecutions.map(async ({ request, execution }) => {
-@@ -5215,14 +5215,14 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
-     const output =
-       result.status === 'error'
-         ? formatToolErrorContent(
--          result.errorMessage,
--          this.maxToolResultChars,
--          config.signal
--        )
-+            result.errorMessage,
-+            this.maxToolResultChars,
-+            config.signal
-+          )
+             void safeDispatchCustomEvent(
+               GraphEvents.ON_TOOL_CALLS_DISPATCHED,
+@@ -6190,9 +6190,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+           result.errorKind
+         )
          : serializeToolOutputWithinLimits(
 -          result.content,
 -          this.maxToolResultChars
@@ -3174,7 +1913,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
      return this.dispatchStepCompleted(
        result.toolCallId,
        request.name,
-@@ -5696,9 +5696,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -6809,9 +6809,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          sendAssistantBatch == null || getToolBatchReplayScope(config) == null
            ? undefined
            : getAssistantBatchReplayKey(
@@ -3185,9 +1924,9 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +              getToolBatchReplayScope(config)
 +            );
        const sendOutput = await this.runDirectToolWithLifecycleHooks(
-         input.lg_tool_call,
+         sendCall,
          config,
-@@ -5718,17 +5718,17 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -6832,17 +6832,17 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        outputs =
          directAdditionalContexts.length > 0
            ? [
@@ -3215,8 +1954,8 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +            ]
            : [sendOutput];
        await this.handleRunToolCompletions(
-         [input.lg_tool_call],
-@@ -5767,9 +5767,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+         [sendCall],
+@@ -6885,9 +6885,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          getToolBatchReplayScope(config) == null
            ? undefined
            : getAssistantBatchReplayKey(
@@ -3227,9 +1966,9 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +              getToolBatchReplayScope(config)
 +            );
  
-       if (this.loadRuntimeTools) {
-         const { tools, toolMap } = this.loadRuntimeTools(
-@@ -5834,12 +5834,12 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+       const refusedDispatches = new Map<ToolCall, string>();
+       const toolCalls = this.unwrapDispatcherCalls(
+@@ -6965,12 +6965,12 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        const attributableInvalidCalls = !canPromoteInvalidCalls
          ? []
          : (aiMessage.invalid_tool_calls ?? []).filter(
@@ -3245,7 +1984,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
        invalidCallResults = attributableInvalidCalls.map(
          (call) =>
            new ToolMessage({
-@@ -5871,28 +5871,28 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -7007,28 +7007,28 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        promotedAiMessage =
          attributableInvalidCalls.length > 0
            ? new AIMessage({
@@ -3294,65 +2033,11 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
 +              ),
 +            })
            : undefined;
- 
-       if (this.eventDrivenMode && filteredCalls.length > 0) {
-@@ -5986,23 +5986,23 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
-         const directOutputs: (BaseMessage | Command)[] =
-           directCalls.length > 0
-             ? await this.runDirectBatchInterruptSafe(
--              directCalls,
--              directIndices,
--              config,
--              {
--                turn,
--                batchScopeId,
--                resolvedArgsByCallId,
--                codeSessionBaselineByCallId,
--                errorOwnership,
--                preBatchSnapshot,
--                additionalContextsSink: directAdditionalContexts,
--                replayBatchKey,
--                replayCallPositions,
--                approvalScopeCallIds,
--                runInput: input as T,
--              }
--            )
-+                directCalls,
-+                directIndices,
-+                config,
-+                {
-+                  turn,
-+                  batchScopeId,
-+                  resolvedArgsByCallId,
-+                  codeSessionBaselineByCallId,
-+                  errorOwnership,
-+                  preBatchSnapshot,
-+                  additionalContextsSink: directAdditionalContexts,
-+                  replayBatchKey,
-+                  replayCallPositions,
-+                  approvalScopeCallIds,
-+                  runInput: input as T,
-+                }
-+              )
-             : [];
- 
-         const settledDirectResults =
-@@ -6050,31 +6050,31 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
-         const eventResult =
-           eventCalls.length > 0
-             ? await this.dispatchToolEvents(eventCalls, config, {
--              batchIndices: eventIndices,
--              turn,
--              batchScopeId,
--              preResolvedArgs: preResolvedEventArgs,
--              preBatchSnapshot,
--            })
-+                batchIndices: eventIndices,
-+                turn,
-+                batchScopeId,
-+                preResolvedArgs: preResolvedEventArgs,
-+                preBatchSnapshot,
-+              })
+       if (rewrittenDispatches.size > 0) {
+         if (canPromoteInvalidCalls && canRewriteToolCalls(aiMessage)) {
+@@ -7214,24 +7214,24 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+               dispatcherCalls,
+             })
              : {
 -              toolMessages: [] as ToolMessage[],
 -              injected: [] as BaseMessage[],
@@ -3389,7 +2074,7 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
              : [];
          outputs = [
            // Replacement AI message first (reducer upsert-by-id), then results.
-@@ -6130,19 +6130,19 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -7289,19 +7289,19 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
          outputs =
            directAdditionalContexts.length > 0
              ? [
@@ -3422,24 +2107,20 @@ index 1425dd910ae3f26442ef3bbd8c711e3532a2bc72..63521d0219d2035339e4309178890180
              : [...promotedPrefix, ...toolOutputs, ...invalidCallResults];
        }
  
-@@ -6191,10 +6191,10 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
+@@ -7357,7 +7357,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
        outputs = outputs.map((output) =>
          isCommand(output)
            ? patchCommandUpdateForPromotedInvalidCalls(
 -            output,
 +              output,
                promotedAiMessage!,
-               invalidCallResults
--          )
-+            )
-           : output
-       );
-     }
+               invalidCallResults,
+               rewrittenDispatches
 diff --git a/src/tools/__tests__/SubagentExecutor.test.ts b/src/tools/__tests__/SubagentExecutor.test.ts
-index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f23f74bfe5 100644
+index c0767b67e036524fd1cddc1895c86ba7a55c8884..fd42721dbb9d8f6d45e9106f6fc8e7e088c76662 100644
 --- a/src/tools/__tests__/SubagentExecutor.test.ts
 +++ b/src/tools/__tests__/SubagentExecutor.test.ts
-@@ -29,10 +29,10 @@ import {
+@@ -30,10 +30,10 @@ import {
    summarizeEvent,
  } from '../subagent';
  import { sanitizeForwardedSubagentUpdateData } from '../subagent/SubagentExecutor';
@@ -3451,7 +2132,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
  import { stableStringify } from '../eagerEventExecution';
  import { AgentContext } from '@/agents/AgentContext';
  import { HookRegistry } from '@/hooks/HookRegistry';
-@@ -60,8 +60,12 @@ const makeConfig = (
+@@ -61,8 +61,12 @@ const makeConfig = (
    ...overrides,
  });
  
@@ -3466,7 +2147,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
  
  describe('filterSubagentResult', () => {
    it('treats a result member with no new AI message as textless completion', () => {
-@@ -770,7 +774,11 @@ describe('SubagentExecutor', () => {
+@@ -771,7 +775,11 @@ describe('SubagentExecutor', () => {
      const hooks = new HookRegistry();
      hooks.register('SubagentStart', {
        internal: true,
@@ -3479,7 +2160,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
      });
      const createChildGraph = jest.fn(makeNoopGraphFactory());
      const executor = createExecutor({
-@@ -787,10 +795,14 @@ describe('SubagentExecutor', () => {
+@@ -788,10 +796,14 @@ describe('SubagentExecutor', () => {
          parentToolCallId: 'call_start_policy_failure',
        })
      ) as { background_task_id: string };
@@ -3497,7 +2178,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
      expect(createChildGraph).toHaveBeenCalledTimes(1);
    });
  
-@@ -1878,19 +1890,45 @@ describe('SubagentExecutor', () => {
+@@ -1879,19 +1891,45 @@ describe('SubagentExecutor', () => {
    });
  
    it('retains the designated graph result when recovering an already completed child checkpoint', async () => {
@@ -3549,7 +2230,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
      expect(result.content).toBe('Designated graph result');
      expect(invoke).not.toHaveBeenCalled();
      expect(updateState).toHaveBeenCalled();
-@@ -2147,7 +2185,7 @@ describe('SubagentExecutor', () => {
+@@ -2148,7 +2186,7 @@ describe('SubagentExecutor', () => {
      ).rejects.toBeInstanceOf(StreamLimitExceededError);
    });
  
@@ -3558,7 +2239,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
      /**
       * The closure sweep runs AFTER the catch block self-aborts the child
       * breaker, so deriving the status from the live signal relabels the
-@@ -2185,7 +2223,7 @@ describe('SubagentExecutor', () => {
+@@ -2186,7 +2224,7 @@ describe('SubagentExecutor', () => {
      );
    });
  
@@ -3567,7 +2248,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
      /** The counterpart bound: a child that dies BECAUSE it was already
       * aborted (caller abort, sibling breaker trip) is an intentional stop,
       * and must keep reading as 'cancelled' under the snapshot. */
-@@ -2449,8 +2487,8 @@ describe('SubagentExecutor', () => {
+@@ -2450,8 +2488,8 @@ describe('SubagentExecutor', () => {
          content: 'ok',
          ...(usage
            ? {
@@ -3578,7 +2259,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
            : {}),
        }),
      });
-@@ -4203,16 +4241,29 @@ describe('SubagentExecutor', () => {
+@@ -4330,16 +4368,29 @@ describe('SubagentExecutor', () => {
        });
        const childEvent = {
          dispatched_at: 1_200,
@@ -3611,7 +2292,7 @@ index dccf99bac5d95b582158d8a9910853c273a3c98f..3396d6974e6c493e963e2c008c1b61f2
                return { messages: [new AIMessage('ok')] };
              }),
            }),
-@@ -4222,13 +4273,21 @@ describe('SubagentExecutor', () => {
+@@ -4349,13 +4400,21 @@ describe('SubagentExecutor', () => {
          createChildGraph: factory,
          parentHandlerRegistry: registry,
        });
@@ -4005,997 +2686,11 @@ index 237d8f167a57f47a7069102d367f7ae7d8f95071..bfe0ffeb0e3251f1cc017605d0152ff9
        ).rejects.toThrow('Tool approval execution owner changed');
        expect(executions).toEqual([]);
      }
-diff --git a/src/tools/__tests__/hitl.test.ts b/src/tools/__tests__/hitl.test.ts
-index a63587bb3f27f8427254ae828e02d498ce2a2ca1..468f2d47a84461b07dd92caaae2ff4b0be79b3ec 100644
---- a/src/tools/__tests__/hitl.test.ts
-+++ b/src/tools/__tests__/hitl.test.ts
-@@ -39,10 +39,11 @@ import {
-   TOOL_APPROVAL_REVIEW_CONFIG_KEY,
-   createToolApprovalReviewEvidence,
- } from '@/hitl/approvalReview';
--import { TOOL_BATCH_REPLAY_KEY, getToolBatchReplayState } from '../toolBatchReplay';
- import {
--  SUBAGENT_REPLAY_CONTROLLER,
--} from '@/tools/subagent/SubagentReplay';
-+  TOOL_BATCH_REPLAY_KEY,
-+  getToolBatchReplayState,
-+} from '../toolBatchReplay';
-+import { SUBAGENT_REPLAY_CONTROLLER } from '@/tools/subagent/SubagentReplay';
- import { ToolOutputReferenceRegistry } from '@/tools/toolOutputReferences';
- import { Constants, Providers as providers, GraphEvents } from '@/common';
- import { getProviderMessageProvenance } from '@/messages/provenance';
-@@ -158,7 +159,11 @@ type CompiledMessagesGraph = Runnable<unknown, { messages: BaseMessage[] }> & {
- /** Factory for a minimal `agent → tools → END` graph wrapping the ToolNode. */
- function buildHITLGraph(
-   toolNode: ToolNode,
--  toolCalls: Array<{ id?: string; name: string; args: Record<string, unknown> }>,
-+  toolCalls: Array<{
-+    id?: string;
-+    name: string;
-+    args: Record<string, unknown>;
-+  }>,
-   checkpointer = new MemorySaver()
- ): CompiledMessagesGraph {
-   const toolCallIds = new Set(toolCalls.map((call) => call.id));
-@@ -252,18 +257,15 @@ async function resumeGraph<TResume>(
-   } else {
-     checkpointConfig = (await graph.getState?.(config))?.config ?? config;
-   }
--  return graph.invoke(
--    resumeFromInterrupt(interrupted, resume),
--    {
--      ...checkpointConfig,
--      configurable: {
--        ...checkpointConfig.configurable,
--        [TOOL_BATCH_REPLAY_KEY]: isInterrupted<unknown>(interrupted)
--          ? getToolBatchReplayState(interrupted.__interrupt__[0]?.value)
--          : undefined,
--      },
--    }
--  );
-+  return graph.invoke(resumeFromInterrupt(interrupted, resume), {
-+    ...checkpointConfig,
-+    configurable: {
-+      ...checkpointConfig.configurable,
-+      [TOOL_BATCH_REPLAY_KEY]: isInterrupted<unknown>(interrupted)
-+        ? getToolBatchReplayState(interrupted.__interrupt__[0]?.value)
-+        : undefined,
-+    },
-+  });
- }
- 
- describe('ToolNode HITL — `ask` decision raises interrupt() when humanInTheLoop is enabled', () => {
-@@ -686,7 +688,11 @@ describe('ToolNode HITL — background deny policy', () => {
-       agentId: 'agent-x',
-       toolCallStepIds: new Map([['call_write', 'step_write']]),
-       hookRegistry: makeHookRegistry('ask', 'write requires approval'),
--      humanInTheLoop: { enabled: false, backgroundPausePolicy: 'deny', backgroundDeny: true },
-+      humanInTheLoop: {
-+        enabled: false,
-+        backgroundPausePolicy: 'deny',
-+        backgroundDeny: true,
-+      },
-     });
-     const graph = buildHITLGraph(node, [
-       { id: 'call_write', name: 'write_file', args: { command: 'write' } },
-@@ -724,7 +730,11 @@ describe('ToolNode HITL — background deny policy', () => {
-       tools: [writeTool],
-       toolMap: new Map([['write_file', writeTool]]),
-       hookRegistry: makeHookRegistry('ask'),
--      humanInTheLoop: { enabled: false, backgroundPausePolicy: 'deny', backgroundDeny: true },
-+      humanInTheLoop: {
-+        enabled: false,
-+        backgroundPausePolicy: 'deny',
-+        backgroundDeny: true,
-+      },
-     });
-     const graph = buildHITLGraph(node, [
-       { id: 'call_write', name: 'write_file', args: { command: 'write' } },
-@@ -755,7 +765,9 @@ describe('ToolNode HITL — background deny policy', () => {
-     hooks.register('PreToolUse', {
-       internal: true,
-       hooks: [
--        async () => { throw new Error('approval service unavailable'); },
-+        async () => {
-+          throw new Error('approval service unavailable');
-+        },
-         async () => ({ decision: 'allow' }),
-       ],
-     });
-@@ -764,22 +776,37 @@ describe('ToolNode HITL — background deny policy', () => {
-       eventDrivenMode: true,
-       agentId: 'background',
-       hookRegistry: hooks,
--      humanInTheLoop: { enabled: false, backgroundPausePolicy: 'deny', backgroundDeny: true },
-+      humanInTheLoop: {
-+        enabled: false,
-+        backgroundPausePolicy: 'deny',
-+        backgroundDeny: true,
-+      },
-     });
-     const graph = buildHITLGraph(node, [
--      { id: 'call_unavailable', name: 'write_file', args: { command: 'write' } },
-+      {
-+        id: 'call_unavailable',
-+        name: 'write_file',
-+        args: { command: 'write' },
-+      },
-     ]);
- 
--    const result = (await graph.invoke({ messages: [] }, {
--      configurable: { thread_id: 'background-hook-failure-event' },
--    })) as { messages: BaseMessage[] };
-+    const result = (await graph.invoke(
-+      { messages: [] },
-+      {
-+        configurable: { thread_id: 'background-hook-failure-event' },
-+      }
-+    )) as { messages: BaseMessage[] };
-     const toolMessages = result.messages.filter(
-       (message): message is ToolMessage => message instanceof ToolMessage
-     );
-     expect(toolMessages).toHaveLength(1);
-     expect(toolMessages[0].status).toBe('error');
--    expect(toolMessages[0].content).toContain('Approval policy could not be evaluated');
--    expect(dispatch.mock.calls.filter(([event]) => event === 'on_tool_execute')).toHaveLength(0);
-+    expect(toolMessages[0].content).toContain(
-+      'Approval policy could not be evaluated'
-+    );
-+    expect(
-+      dispatch.mock.calls.filter(([event]) => event === 'on_tool_execute')
-+    ).toHaveLength(0);
-   });
- 
-   it('blocks direct tools if an approval hook fails', async () => {
-@@ -793,7 +820,9 @@ describe('ToolNode HITL — background deny policy', () => {
-     hooks.register('PreToolUse', {
-       internal: true,
-       hooks: [
--        async () => { throw new Error('approval service unavailable'); },
-+        async () => {
-+          throw new Error('approval service unavailable');
-+        },
-         async () => ({ decision: 'allow' }),
-       ],
-     });
-@@ -801,21 +830,34 @@ describe('ToolNode HITL — background deny policy', () => {
-       tools: [writeTool],
-       toolMap: new Map([['write_file', writeTool]]),
-       hookRegistry: hooks,
--      humanInTheLoop: { enabled: false, backgroundPausePolicy: 'deny', backgroundDeny: true },
-+      humanInTheLoop: {
-+        enabled: false,
-+        backgroundPausePolicy: 'deny',
-+        backgroundDeny: true,
-+      },
-     });
-     const graph = buildHITLGraph(node, [
--      { id: 'call_unavailable', name: 'write_file', args: { command: 'write' } },
-+      {
-+        id: 'call_unavailable',
-+        name: 'write_file',
-+        args: { command: 'write' },
-+      },
-     ]);
- 
--    const result = (await graph.invoke({ messages: [] }, {
--      configurable: { thread_id: 'background-hook-failure-direct' },
--    })) as { messages: BaseMessage[] };
-+    const result = (await graph.invoke(
-+      { messages: [] },
-+      {
-+        configurable: { thread_id: 'background-hook-failure-direct' },
-+      }
-+    )) as { messages: BaseMessage[] };
-     const toolMessages = result.messages.filter(
-       (message): message is ToolMessage => message instanceof ToolMessage
-     );
-     expect(toolMessages).toHaveLength(1);
-     expect(toolMessages[0].status).toBe('error');
--    expect(toolMessages[0].content).toContain('Approval policy could not be evaluated');
-+    expect(toolMessages[0].content).toContain(
-+      'Approval policy could not be evaluated'
-+    );
-     expect(execute).not.toHaveBeenCalled();
-   });
- });
-@@ -1366,10 +1408,14 @@ describe('Run integration — HITL fallback checkpointer + resume', () => {
-       Pick<ReturnType<StateGraph<t.IState>['compile']>, 'getState'>;
-     jest.spyOn(workflow, 'getState').mockImplementation(getState);
-     const boundary = new Error('Resume dispatch boundary reached');
--    const streamSpy = jest.spyOn(workflow, 'streamEvents').mockImplementation(() => {
--      expect(registry.getMatchers('PreToolUse', run.id)).toEqual([persistedMatcher]);
--      throw boundary;
--    });
-+    const streamSpy = jest
-+      .spyOn(workflow, 'streamEvents')
-+      .mockImplementation(() => {
-+        expect(registry.getMatchers('PreToolUse', run.id)).toEqual([
-+          persistedMatcher,
-+        ]);
-+        throw boundary;
-+      });
-     const processStream = run.processStream.bind(run);
-     jest.spyOn(run, 'processStream').mockImplementation((...args) => {
-       expect(run.getInterrupt()).toMatchObject({
-@@ -1392,7 +1438,8 @@ describe('Run integration — HITL fallback checkpointer + resume', () => {
- 
-     expect(getState).toHaveBeenCalledWith(callerConfig, { subgraphs: true });
-     const command = streamSpy.mock.calls[0]?.[0];
--    if (!(command instanceof Command)) throw new Error('Missing resume Command');
-+    if (!(command instanceof Command))
-+      throw new Error('Missing resume Command');
-     expect(command.resume).toEqual({ 'persisted-interrupt': decision });
-     expect(streamSpy.mock.calls[0]?.[1].configurable).toMatchObject({
-       thread_id: 'durable-thread',
-@@ -3622,25 +3669,58 @@ describe('Codex review fixes', () => {
-   });
- 
-   it('waits for a started sibling before checkpointing an approval pause', async () => {
--    let release: () => void = () => { throw new Error('not initialized'); };
--    const barrier = new Promise<void>((resolve) => { release = resolve; });
-+    let release: () => void = () => {
-+      throw new Error('not initialized');
-+    };
-+    const barrier = new Promise<void>((resolve) => {
-+      release = resolve;
-+    });
-     let executions = 0;
--    const slow = tool(async () => {
--      await barrier;
--      executions += 1;
--      return 'completed';
--    }, { name: 'slow', description: 'controlled side effect', schema: z.object({}) });
--    const ask = tool(async () => 'approved', { name: 'ask', description: 'approval', schema: z.object({}) });
-+    const slow = tool(
-+      async () => {
-+        await barrier;
-+        executions += 1;
-+        return 'completed';
-+      },
-+      {
-+        name: 'slow',
-+        description: 'controlled side effect',
-+        schema: z.object({}),
-+      }
-+    );
-+    const ask = tool(async () => 'approved', {
-+      name: 'ask',
-+      description: 'approval',
-+      schema: z.object({}),
-+    });
-     const registry = new HookRegistry();
--    registry.register('PreToolUse', { hooks: [async (input) => ({ decision: input.toolName === 'ask' ? 'ask' : 'allow' })] });
--    const node = new ToolNode({ tools: [ask, slow], directToolNames: new Set(['ask', 'slow']),
--      hookRegistry: registry, humanInTheLoop: { enabled: true } });
-+    registry.register('PreToolUse', {
-+      hooks: [
-+        async (input) => ({
-+          decision: input.toolName === 'ask' ? 'ask' : 'allow',
-+        }),
-+      ],
-+    });
-+    const node = new ToolNode({
-+      tools: [ask, slow],
-+      directToolNames: new Set(['ask', 'slow']),
-+      hookRegistry: registry,
-+      humanInTheLoop: { enabled: true },
-+    });
-     const graph = buildHITLGraph(node, [
--      { id: 'ask_call', name: 'ask', args: {} }, { id: 'slow_call', name: 'slow', args: {} },
-+      { id: 'ask_call', name: 'ask', args: {} },
-+      { id: 'slow_call', name: 'slow', args: {} },
-     ]);
-     let paused = false;
--    const pending = graph.invoke({ messages: [] }, { configurable: { thread_id: 'settle-before-pause' } })
--      .then((result) => { paused = true; return result; });
-+    const pending = graph
-+      .invoke(
-+        { messages: [] },
-+        { configurable: { thread_id: 'settle-before-pause' } }
-+      )
-+      .then((result) => {
-+        paused = true;
-+        return result;
-+      });
-     await flushAsyncWork();
-     expect(paused).toBe(false);
-     expect(executions).toBe(0);
-@@ -3656,155 +3736,212 @@ describe('Codex review fixes', () => {
-   });
- 
-   it.each([
--    { fresh: false, mutate: false, append: false }, { fresh: true, mutate: false, append: false }, { fresh: true, mutate: true, append: false },
-+    { fresh: false, mutate: false, append: false },
-+    { fresh: true, mutate: false, append: false },
-+    { fresh: true, mutate: true, append: false },
-     { fresh: true, mutate: false, append: true },
--  ])('reuses a settled direct sibling when a later event tool interrupts (fresh=$fresh, mutate=$mutate, append=$append)', async ({ fresh, mutate, append }) => {
--    let directExecutions = 0;
--    const completedCallIds: string[] = [];
--    const dispatchedEventNames: string[] = [];
--    const directTool = tool(
--      async (): Promise<string> => {
--        directExecutions += 1;
--        return 'direct-result';
--      },
--      {
--        name: 'local_direct',
--        description: 'local direct test tool',
--        schema: z.object({ command: z.string() }),
--      }
--    ) as unknown as StructuredToolInterface;
--    jest
--      .spyOn(events, 'safeDispatchCustomEvent')
--      .mockImplementation(async (event, data) => {
--        if (event === GraphEvents.ON_RUN_STEP_COMPLETED) {
--          const completed = data as {
--            result?: { tool_call?: { id?: string } };
--          };
--          const id = completed.result?.tool_call?.id;
--          if (id != null) {
--            completedCallIds.push(id);
--          }
--          return;
-+  ])(
-+    'reuses a settled direct sibling when a later event tool interrupts (fresh=$fresh, mutate=$mutate, append=$append)',
-+    async ({ fresh, mutate, append }) => {
-+      let directExecutions = 0;
-+      const completedCallIds: string[] = [];
-+      const dispatchedEventNames: string[] = [];
-+      const directTool = tool(
-+        async (): Promise<string> => {
-+          directExecutions += 1;
-+          return 'direct-result';
-+        },
-+        {
-+          name: 'local_direct',
-+          description: 'local direct test tool',
-+          schema: z.object({ command: z.string() }),
-         }
--        if (event !== 'on_tool_execute') {
-+      ) as unknown as StructuredToolInterface;
-+      jest
-+        .spyOn(events, 'safeDispatchCustomEvent')
-+        .mockImplementation(async (event, data) => {
-+          if (event === GraphEvents.ON_RUN_STEP_COMPLETED) {
-+            const completed = data as {
-+              result?: { tool_call?: { id?: string } };
-+            };
-+            const id = completed.result?.tool_call?.id;
-+            if (id != null) {
-+              completedCallIds.push(id);
-+            }
-+            return;
-+          }
-+          if (event !== 'on_tool_execute') {
-+            return;
-+          }
-+          const request = data as {
-+            toolCalls: t.ToolCallRequest[];
-+            resolve: (results: t.ToolExecuteResult[]) => void;
-+          };
-+          dispatchedEventNames.push(
-+            ...request.toolCalls.map((call) => call.name)
-+          );
-+          request.resolve(
-+            request.toolCalls.map((call) => ({
-+              toolCallId: call.id,
-+              content: 'event-result',
-+              status: 'success' as const,
-+            }))
-+          );
-+        });
-+      const registry = new HookRegistry();
-+      registry.register('PreToolUse', {
-+        hooks: [
-+          async (input): Promise<PreToolUseHookOutput> =>
-+            input.toolName === 'remote_event'
-+              ? { decision: 'ask', reason: 'review event tool' }
-+              : { decision: 'allow' },
-+        ],
-+      });
-+      const createNode = () =>
-+        new ToolNode({
-+          tools: [directTool, createSchemaStub('remote_event')],
-+          toolMap: new Map([
-+            ['local_direct', directTool],
-+            ['remote_event', createSchemaStub('remote_event')],
-+          ]),
-+          eventDrivenMode: true,
-+          directToolNames: new Set(['local_direct']),
-+          agentId: 'a',
-+          toolCallStepIds: new Map([
-+            ['call_direct', 'step_direct'],
-+            ['call_event', 'step_event'],
-+          ]),
-+          hookRegistry: registry,
-+          humanInTheLoop: { enabled: true },
-+        });
-+      const checkpointer = new MemorySaver();
-+      const calls = [
-+        {
-+          id: 'call_direct',
-+          name: 'local_direct',
-+          args: { command: 'local' },
-+        },
-+        {
-+          id: 'call_event',
-+          name: 'remote_event',
-+          args: { command: 'remote' },
-+        },
-+      ];
-+      const graph = buildHITLGraph(createNode(), calls, checkpointer);
-+      const config = {
-+        configurable: { thread_id: 'mixed-direct-event-replay' },
-+      };
-+
-+      const interrupted = await graph.invoke({ messages: [] }, config);
-+      expect(directExecutions).toBe(1);
-+      expect(
-+        completedCallIds.filter((id) => id === 'call_direct')
-+      ).toHaveLength(1);
-+
-+      let resumed: { messages: BaseMessage[] };
-+      if (fresh) {
-+        const restoredGraph = buildHITLGraph(createNode(), calls, checkpointer);
-+        const { Run } = await import('@/run');
-+        const restoredRun = await Run.create<t.IState>({
-+          runId: 'a-different-process-run-id',
-+          graphConfig: {
-+            type: 'standard',
-+            agents: [
-+              {
-+                agentId: 'a',
-+                provider: providers.OPENAI,
-+                clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
-+                instructions: 'noop',
-+                maxContextTokens: 8000,
-+              },
-+            ],
-+            compileOptions: { checkpointer },
-+          },
-+          humanInTheLoop: { enabled: true },
-+        });
-+        restoredRun.graphRunnable =
-+          restoredGraph as unknown as t.CompiledStateWorkflow;
-+        if (mutate) {
-+          const checkpoint = await checkpointer.getTuple(config);
-+          const messages = checkpoint?.checkpoint.channel_values
-+            .messages as BaseMessage[];
-+          const original = messages.find(
-+            (message) => message.getType() === 'ai'
-+          );
-+          await expect(
-+            restoredRun.resume(
-+              [{ type: 'approve' }],
-+              { ...config, version: 'v2' },
-+              undefined,
-+              {
-+                update: {
-+                  messages: [
-+                    new AIMessage({
-+                      id: original?.id,
-+                      content: '',
-+                      tool_calls: calls.map((call) =>
-+                        call.id === 'call_direct'
-+                          ? {
-+                              ...call,
-+                              args: { command: 'different operation' },
-+                            }
-+                          : call
-+                      ),
-+                    }),
-+                  ],
-+                },
-+              }
-+            )
-+          ).rejects.toThrow(
-+            'Tool batch proposal changed before approval replay'
-+          );
-+          expect(directExecutions).toBe(1);
-+          expect(dispatchedEventNames).toEqual([]);
-           return;
-         }
--        const request = data as {
--          toolCalls: t.ToolCallRequest[];
--          resolve: (results: t.ToolExecuteResult[]) => void;
--        };
--        dispatchedEventNames.push(
--          ...request.toolCalls.map((call) => call.name)
--        );
--        request.resolve(
--          request.toolCalls.map((call) => ({
--            toolCallId: call.id,
--            content: 'event-result',
--            status: 'success' as const,
--          }))
-+        await restoredRun.resume(
-+          [{ type: 'approve' }],
-+          { ...config, version: 'v2' },
-+          undefined,
-+          append
-+            ? {
-+                update: {
-+                  messages: [
-+                    new HumanMessage('Additional instructions during approval'),
-+                  ],
-+                },
-+              }
-+            : undefined
-         );
--      });
--    const registry = new HookRegistry();
--    registry.register('PreToolUse', {
--      hooks: [
--        async (input): Promise<PreToolUseHookOutput> =>
--          input.toolName === 'remote_event'
--            ? { decision: 'ask', reason: 'review event tool' }
--            : { decision: 'allow' },
--      ],
--    });
--    const createNode = () => new ToolNode({
--      tools: [directTool, createSchemaStub('remote_event')],
--      toolMap: new Map([
--        ['local_direct', directTool],
--        ['remote_event', createSchemaStub('remote_event')],
--      ]),
--      eventDrivenMode: true,
--      directToolNames: new Set(['local_direct']),
--      agentId: 'a',
--      toolCallStepIds: new Map([
--        ['call_direct', 'step_direct'],
--        ['call_event', 'step_event'],
--      ]),
--      hookRegistry: registry,
--      humanInTheLoop: { enabled: true },
--    });
--    const checkpointer = new MemorySaver();
--    const calls = [
--      {
--        id: 'call_direct',
--        name: 'local_direct',
--        args: { command: 'local' },
--      },
--      {
--        id: 'call_event',
--        name: 'remote_event',
--        args: { command: 'remote' },
--      },
--    ];
--    const graph = buildHITLGraph(createNode(), calls, checkpointer);
--    const config = { configurable: { thread_id: 'mixed-direct-event-replay' } };
--
--    const interrupted = await graph.invoke({ messages: [] }, config);
--    expect(directExecutions).toBe(1);
--    expect(completedCallIds.filter((id) => id === 'call_direct')).toHaveLength(
--      1
--    );
--
--    let resumed: { messages: BaseMessage[] };
--    if (fresh) {
--      const restoredGraph = buildHITLGraph(createNode(), calls, checkpointer);
--      const { Run } = await import('@/run');
--      const restoredRun = await Run.create<t.IState>({
--        runId: 'a-different-process-run-id',
--        graphConfig: {
--          type: 'standard',
--          agents: [{
--            agentId: 'a', provider: providers.OPENAI,
--            clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
--            instructions: 'noop', maxContextTokens: 8000,
--          }],
--          compileOptions: { checkpointer },
--        },
--        humanInTheLoop: { enabled: true },
--      });
--      restoredRun.graphRunnable = restoredGraph as unknown as t.CompiledStateWorkflow;
--      if (mutate) {
--        const checkpoint = await checkpointer.getTuple(config);
--        const messages = checkpoint?.checkpoint.channel_values.messages as BaseMessage[];
--        const original = messages.find((message) => message.getType() === 'ai');
--        await expect(restoredRun.resume([{ type: 'approve' }], { ...config, version: 'v2' }, undefined, {
--          update: { messages: [new AIMessage({
--            id: original?.id, content: '', tool_calls: calls.map((call) => call.id === 'call_direct' ?
--              { ...call, args: { command: 'different operation' } } : call),
--          })] },
--        })).rejects.toThrow('Tool batch proposal changed before approval replay');
--        expect(directExecutions).toBe(1);
--        expect(dispatchedEventNames).toEqual([]);
--        return;
-+        await restoredRun.resume([{ type: 'approve' }], {
-+          ...config,
-+          version: 'v2',
-+        });
-+        const state = await restoredGraph.getState?.(config);
-+        resumed = (state as { values: { messages: BaseMessage[] } }).values;
-+      } else {
-+        resumed = (await resumeGraph(
-+          graph,
-+          interrupted,
-+          [{ type: 'approve' }],
-+          config
-+        )) as { messages: BaseMessage[] };
-       }
--      await restoredRun.resume([{ type: 'approve' }], { ...config, version: 'v2' }, undefined,
--        append ? { update: { messages: [new HumanMessage('Additional instructions during approval')] } } : undefined);
--      await restoredRun.resume([{ type: 'approve' }], { ...config, version: 'v2' });
--      const state = await restoredGraph.getState?.(config);
--      resumed = (state as { values: { messages: BaseMessage[] } }).values;
--    } else {
--      resumed = await resumeGraph(graph, interrupted, [{ type: 'approve' }], config) as { messages: BaseMessage[] };
--    }
- 
--    expect(directExecutions).toBe(1);
--    expect(completedCallIds.filter((id) => id === 'call_direct')).toHaveLength(
--      1
--    );
--    expect(dispatchedEventNames).toEqual(['remote_event']);
--    const directResult = resumed.messages.find(
--      (message): message is ToolMessage =>
--        message._getType() === 'tool' &&
--        (message as ToolMessage).tool_call_id === 'call_direct'
--    );
--    expect(directResult?.status).not.toBe('error');
--    expect(directResult?.content).toBe('direct-result');
--  });
-+      expect(directExecutions).toBe(1);
-+      expect(
-+        completedCallIds.filter((id) => id === 'call_direct')
-+      ).toHaveLength(1);
-+      expect(dispatchedEventNames).toEqual(['remote_event']);
-+      const directResult = resumed.messages.find(
-+        (message): message is ToolMessage =>
-+          message._getType() === 'tool' &&
-+          (message as ToolMessage).tool_call_id === 'call_direct'
-+      );
-+      expect(directResult?.status).not.toBe('error');
-+      expect(directResult?.content).toBe('direct-result');
-+    }
-+  );
- 
-   it('executes the exact resolved direct arguments that were reviewed', async () => {
-     const executedCommands: string[] = [];
-@@ -4306,41 +4443,60 @@ describe('Codex review fixes', () => {
-   );
- 
-   it.each([
--    { direct: true, changedOwner: false, replaceIds: false }, { direct: false, changedOwner: false, replaceIds: false },
--    { direct: true, changedOwner: true, replaceIds: false }, { direct: false, changedOwner: true, replaceIds: false },
--    { direct: true, changedOwner: true, replaceIds: true }, { direct: false, changedOwner: true, replaceIds: true },
-+    { direct: true, changedOwner: false, replaceIds: false },
-+    { direct: false, changedOwner: false, replaceIds: false },
-+    { direct: true, changedOwner: true, replaceIds: false },
-+    { direct: false, changedOwner: true, replaceIds: false },
-+    { direct: true, changedOwner: true, replaceIds: true },
-+    { direct: false, changedOwner: true, replaceIds: true },
-   ])(
-     'restores a rewritten approval with fresh instances (direct=$direct, changedOwner=$changedOwner, replaceIds=$replaceIds)',
-     async ({ direct, changedOwner, replaceIds }) => {
-       const checkpointer = new MemorySaver();
-       const executed: string[] = [];
--      const echo = tool(async ({ command }) => {
--        executed.push(command);
--        return command;
--      }, {
--        name: 'echo',
--        description: 'echo a reviewed command',
--        schema: z.object({ command: z.string() }),
--      });
-+      const echo = tool(
-+        async ({ command }) => {
-+          executed.push(command);
-+          return command;
-+        },
-+        {
-+          name: 'echo',
-+          description: 'echo a reviewed command',
-+          schema: z.object({ command: z.string() }),
-+        }
-+      );
-       if (!direct) {
--        jest.spyOn(events, 'safeDispatchCustomEvent').mockImplementation(async (event, data) => {
--          if (event !== 'on_tool_execute') {
--            return;
--          }
--          const request = data as {
--            toolCalls: t.ToolCallRequest[];
--            resolve: (results: t.ToolExecuteResult[]) => void;
--          };
--          request.resolve(request.toolCalls.map((call) => {
--            const command = String(call.args.command);
--            executed.push(command);
--            return { toolCallId: call.id, content: command, status: 'success' };
--          }));
--        });
-+        jest
-+          .spyOn(events, 'safeDispatchCustomEvent')
-+          .mockImplementation(async (event, data) => {
-+            if (event !== 'on_tool_execute') {
-+              return;
-+            }
-+            const request = data as {
-+              toolCalls: t.ToolCallRequest[];
-+              resolve: (results: t.ToolExecuteResult[]) => void;
-+            };
-+            request.resolve(
-+              request.toolCalls.map((call) => {
-+                const command = String(call.args.command);
-+                executed.push(command);
-+                return {
-+                  toolCallId: call.id,
-+                  content: command,
-+                  status: 'success',
-+                };
-+              })
-+            );
-+          });
-       }
-       const registry = new HookRegistry();
-       registry.register('PreToolUse', {
--        hooks: [async () => ({ decision: 'ask', updatedInput: { command: 'reviewed' } })],
-+        hooks: [
-+          async () => ({
-+            decision: 'ask',
-+            updatedInput: { command: 'reviewed' },
-+          }),
-+        ],
-       });
-       const { Run } = await import('@/run');
-       const create = async (hooks?: HookRegistry, agentId = 'a') => {
-@@ -4357,38 +4513,74 @@ describe('Codex review fixes', () => {
-           runId: `fresh-approval-${direct}`,
-           graphConfig: {
-             type: 'standard',
--            agents: [{
--              agentId: 'a', provider: providers.OPENAI,
--              clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
--              instructions: 'noop', maxContextTokens: 8000,
--            }],
-+            agents: [
-+              {
-+                agentId: 'a',
-+                provider: providers.OPENAI,
-+                clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
-+                instructions: 'noop',
-+                maxContextTokens: 8000,
-+              },
-+            ],
-             compileOptions: { checkpointer },
-           },
-           hooks,
-           humanInTheLoop: { enabled: true },
-         });
--        run.graphRunnable = buildHITLGraph(node, [
--          { id: 'call_1', name: 'echo', args: { command: 'original' } },
--        ], checkpointer) as unknown as t.CompiledStateWorkflow;
-+        run.graphRunnable = buildHITLGraph(
-+          node,
-+          [{ id: 'call_1', name: 'echo', args: { command: 'original' } }],
-+          checkpointer
-+        ) as unknown as t.CompiledStateWorkflow;
-         return run;
-       };
--      const config = { configurable: { thread_id: `fresh-approval-${direct}` }, version: 'v2' as const };
-+      const config = {
-+        configurable: { thread_id: `fresh-approval-${direct}` },
-+        version: 'v2' as const,
-+      };
-       const original = await create(registry);
-       await original.processStream({ messages: [] }, config);
-       expect(original.getInterrupt()?.payload).toMatchObject({
-         action_requests: [{ arguments: { command: 'reviewed' } }],
-       });
-       expect(executed).toEqual([]);
--      const restored = await create(undefined, changedOwner ? 'different-agent' : 'a');
-+      const restored = await create(
-+        undefined,
-+        changedOwner ? 'different-agent' : 'a'
-+      );
-       if (changedOwner) {
-         const tuple = await checkpointer.getTuple(config);
--        const messages = tuple?.checkpoint.channel_values.messages as BaseMessage[];
--        const assistant = messages.find((message) => message.getType() === 'ai');
--        await expect(restored.resume([{ type: 'reject' }], config, undefined, replaceIds ? {
--          update: { messages: [new AIMessage({ id: assistant?.id, content: '', tool_calls: [
--            { id: 'replacement', name: 'echo', args: { command: 'unreviewed' } },
--          ] })] },
--        } : undefined)).rejects.toThrow('Tool approval execution owner changed');
-+        const messages = tuple?.checkpoint.channel_values
-+          .messages as BaseMessage[];
-+        const assistant = messages.find(
-+          (message) => message.getType() === 'ai'
-+        );
-+        await expect(
-+          restored.resume(
-+            [{ type: 'reject' }],
-+            config,
-+            undefined,
-+            replaceIds
-+              ? {
-+                  update: {
-+                    messages: [
-+                      new AIMessage({
-+                        id: assistant?.id,
-+                        content: '',
-+                        tool_calls: [
-+                          {
-+                            id: 'replacement',
-+                            name: 'echo',
-+                            args: { command: 'unreviewed' },
-+                          },
-+                        ],
-+                      }),
-+                    ],
-+                  },
-+                }
-+              : undefined
-+          )
-+        ).rejects.toThrow('Tool approval execution owner changed');
-         expect(executed).toEqual([]);
-         return;
-       }
-@@ -4397,47 +4589,93 @@ describe('Codex review fixes', () => {
-     }
-   );
- 
--  it.each([false, true])('preserves ID-less successes beside a rejected approval (mixed=%s)', async (mixed) => {
--    let executions = 0;
--    const work = tool(async () => { executions += 1; return `completed-${executions}`; }, {
--      name: 'work', description: 'work', schema: z.object({}),
--    });
--    const ask = tool(async () => 'approved', { name: 'ask', description: 'ask', schema: z.object({}) });
--    const checkpointer = new MemorySaver();
--    const registry = new HookRegistry();
--    registry.register('PreToolUse', { hooks: [async (input) => ({ decision: input.toolName === 'ask' ? 'ask' : 'allow' })] });
--    const { Run } = await import('@/run');
--    const makeRun = async (hooks?: HookRegistry) => {
--      const run = await Run.create<t.IState>({
--        runId: `idless-${mixed}`,
--        graphConfig: { type: 'standard', agents: [{
--          agentId: 'a', provider: providers.OPENAI,
--          clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
--          instructions: 'noop', maxContextTokens: 8000,
--        }], compileOptions: { checkpointer } },
--        humanInTheLoop: { enabled: true }, hooks,
-+  it.each([false, true])(
-+    'preserves ID-less successes beside a rejected approval (mixed=%s)',
-+    async (mixed) => {
-+      let executions = 0;
-+      const work = tool(
-+        async () => {
-+          executions += 1;
-+          return `completed-${executions}`;
-+        },
-+        {
-+          name: 'work',
-+          description: 'work',
-+          schema: z.object({}),
-+        }
-+      );
-+      const ask = tool(async () => 'approved', {
-+        name: 'ask',
-+        description: 'ask',
-+        schema: z.object({}),
-       });
--      const graph = buildHITLGraph(new ToolNode({
--        tools: [work, ask], agentId: 'a', eventDrivenMode: mixed,
--        directToolNames: new Set(['work']), hookRegistry: hooks,
--        toolCallStepIds: new Map([['ask', 'ask-step']]),
--        humanInTheLoop: { enabled: true },
--      }), [{ name: 'work', args: {} }, { name: 'work', args: {} }, { id: 'ask', name: 'ask', args: {} }], checkpointer);
--      run.graphRunnable = graph as unknown as t.CompiledStateWorkflow;
--      return { run, graph };
--    };
--    const config = { configurable: { thread_id: `idless-${mixed}` }, version: 'v2' as const };
--    const original = await makeRun(registry);
--    await original.run.processStream({ messages: [] }, config);
--    expect(original.run.getInterrupt()?.payload).toMatchObject({ type: 'tool_approval' });
--    expect(executions).toBe(2);
--    const fresh = await makeRun();
--    await fresh.run.resume([{ type: 'reject' }], config);
--    const result = await fresh.graph.getState?.(config);
--    expect(executions).toBe(2);
--    expect(JSON.stringify(result)).toContain('completed-1');
--    expect(JSON.stringify(result)).toContain('completed-2');
--  });
-+      const checkpointer = new MemorySaver();
-+      const registry = new HookRegistry();
-+      registry.register('PreToolUse', {
-+        hooks: [
-+          async (input) => ({
-+            decision: input.toolName === 'ask' ? 'ask' : 'allow',
-+          }),
-+        ],
-+      });
-+      const { Run } = await import('@/run');
-+      const makeRun = async (hooks?: HookRegistry) => {
-+        const run = await Run.create<t.IState>({
-+          runId: `idless-${mixed}`,
-+          graphConfig: {
-+            type: 'standard',
-+            agents: [
-+              {
-+                agentId: 'a',
-+                provider: providers.OPENAI,
-+                clientOptions: { modelName: 'gpt-4o-mini', apiKey: 'test-key' },
-+                instructions: 'noop',
-+                maxContextTokens: 8000,
-+              },
-+            ],
-+            compileOptions: { checkpointer },
-+          },
-+          humanInTheLoop: { enabled: true },
-+          hooks,
-+        });
-+        const graph = buildHITLGraph(
-+          new ToolNode({
-+            tools: [work, ask],
-+            agentId: 'a',
-+            eventDrivenMode: mixed,
-+            directToolNames: new Set(['work']),
-+            hookRegistry: hooks,
-+            toolCallStepIds: new Map([['ask', 'ask-step']]),
-+            humanInTheLoop: { enabled: true },
-+          }),
-+          [
-+            { name: 'work', args: {} },
-+            { name: 'work', args: {} },
-+            { id: 'ask', name: 'ask', args: {} },
-+          ],
-+          checkpointer
-+        );
-+        run.graphRunnable = graph as unknown as t.CompiledStateWorkflow;
-+        return { run, graph };
-+      };
-+      const config = {
-+        configurable: { thread_id: `idless-${mixed}` },
-+        version: 'v2' as const,
-+      };
-+      const original = await makeRun(registry);
-+      await original.run.processStream({ messages: [] }, config);
-+      expect(original.run.getInterrupt()?.payload).toMatchObject({
-+        type: 'tool_approval',
-+      });
-+      expect(executions).toBe(2);
-+      const fresh = await makeRun();
-+      await fresh.run.resume([{ type: 'reject' }], config);
-+      const result = await fresh.graph.getState?.(config);
-+      expect(executions).toBe(2);
-+      expect(JSON.stringify(result)).toContain('completed-1');
-+      expect(JSON.stringify(result)).toContain('completed-2');
-+    }
-+  );
- 
-   it('forwards child review evidence without blocking an unrelated parent sibling', async () => {
-     const receivedConfigurables: Array<Record<string, unknown> | undefined> =
-@@ -4461,10 +4699,17 @@ describe('Codex review fixes', () => {
-       persistSettledOutput: async () => undefined,
-     };
-     let siblingExecutions = 0;
--    const sibling = tool(async () => {
--      siblingExecutions += 1;
--      return 'parent result';
--    }, { name: 'parent_sibling', description: 'parent sibling', schema: z.object({}) });
-+    const sibling = tool(
-+      async () => {
-+        siblingExecutions += 1;
-+        return 'parent result';
-+      },
-+      {
-+        name: 'parent_sibling',
-+        description: 'parent sibling',
-+        schema: z.object({}),
-+      }
-+    );
-     const node = new ToolNode({
-       tools: [subagentTool, sibling],
-       directToolNames: new Set([Constants.SUBAGENT, 'parent_sibling']),
 diff --git a/src/tools/subagent/SubagentExecutor.ts b/src/tools/subagent/SubagentExecutor.ts
-index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c985e8457 100644
+index 86a6ec5cc2f1ee5936d505a0b187f3c707a97c5b..fa071042cbc2e0b11061105025efa184c894c693 100644
 --- a/src/tools/subagent/SubagentExecutor.ts
 +++ b/src/tools/subagent/SubagentExecutor.ts
-@@ -1582,17 +1582,17 @@ export class SubagentExecutor {
+@@ -1601,17 +1601,17 @@ export class SubagentExecutor {
          this.humanInTheLoop?.enabled === true ||
          this.humanInTheLoop?.backgroundPausePolicy === 'deny'
            ? {
@@ -5018,30 +2713,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
        createChildGraphByKind:
          detachedGraphFactory ?? this.createChildGraphByKind,
      });
-@@ -2153,14 +2153,14 @@ export class SubagentExecutor {
-             typeof value === 'object' &&
-             'value' in value
-               ? {
--                ...value,
--                value: rebindToolBatchReplayPayload(
--                  value.value,
--                  approvalScope.source,
--                  approvalScope.target,
--                  targetThreadId
--                ),
--              }
-+                  ...value,
-+                  value: rebindToolBatchReplayPayload(
-+                    value.value,
-+                    approvalScope.source,
-+                    approvalScope.target,
-+                    targetThreadId
-+                  ),
-+                }
-               : value;
-           writes.push([channel, reboundValue]);
-         }
-@@ -2233,27 +2233,27 @@ export class SubagentExecutor {
+@@ -2258,13 +2258,13 @@ export class SubagentExecutor {
          ...(activeRun == null
            ? {}
            : {
@@ -5050,6 +2722,8 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
 -                activeRun.pendingInterrupts.flatMap((pending) =>
 -                  pending.id == null ? [] : [pending.id]
 -                )
+-              ),
+-            ],
 +              pendingInterruptIds: [
 +                ...new Set(
 +                  activeRun.pendingInterrupts.flatMap((pending) =>
@@ -5057,39 +2731,10 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
 +                  )
 +                ),
 +              ],
-+              pendingInterrupts: activeRun.pendingInterrupts.flatMap(
-+                (pending) =>
-+                  pending.id == null
-+                    ? []
-+                    : [
-+                        {
-+                          interruptId: pending.id,
-+                          payload: cloneToolApprovalInterruptPayload(
-+                            getPublicToolInterruptPayload(pending.value)
-+                          ),
-+                        },
-+                      ]
-               ),
--            ],
--            pendingInterrupts: activeRun.pendingInterrupts.flatMap(
--              (pending) =>
--                pending.id == null
--                  ? []
--                  : [
--                    {
--                      interruptId: pending.id,
--                      payload: cloneToolApprovalInterruptPayload(
--                        getPublicToolInterruptPayload(pending.value)
--                      ),
--                    },
--                  ]
--            ),
--          }),
-+            }),
-         ...(descendant == null ? {} : { descendant }),
-       });
-     }
-@@ -2606,11 +2606,11 @@ export class SubagentExecutor {
+             pendingInterrupts: activeRun.pendingInterrupts.flatMap(
+               (pending) =>
+                 pending.id == null
+@@ -2640,11 +2640,11 @@ export class SubagentExecutor {
        settled.resolvedArgs == null
          ? undefined
          : getHostArgsDigestFromArgs(
@@ -5106,7 +2751,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
      if (
        boundInvocation != null &&
        settled.resolvedArgs != null &&
-@@ -3116,9 +3116,9 @@ export class SubagentExecutor {
+@@ -3150,9 +3150,9 @@ export class SubagentExecutor {
          this.subagentContext?.prepare == null
            ? undefined
            : await awaitWithAbort(
@@ -5119,7 +2764,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
        execution.assertUsable(childSignal);
        for (const [agentId, sessions] of Object.entries(
          preparedContext?.agentSessions ?? {}
-@@ -3209,12 +3209,12 @@ export class SubagentExecutor {
+@@ -3245,12 +3245,12 @@ export class SubagentExecutor {
        ...(params.taskRuntime == null
          ? {}
          : {
@@ -5138,7 +2783,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
      };
      let childGraph = cachedChildRun?.graph;
      if (childGraph == null && childPlan.kind === 'graph') {
-@@ -3398,14 +3398,14 @@ export class SubagentExecutor {
+@@ -3434,14 +3434,14 @@ export class SubagentExecutor {
              resumeExecution == null
                ? persistedInterrupts
                : persistedInterrupts.map((pending) => ({
@@ -5161,7 +2806,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
            execution.markStarted();
            childAlreadyStarted = true;
          } else if (persistedState.next.length > 0) {
-@@ -3514,12 +3514,12 @@ export class SubagentExecutor {
+@@ -3550,12 +3550,12 @@ export class SubagentExecutor {
              this.executions.remove(execution);
              return policyFailed
                ? createSubagentFailure(
@@ -5179,7 +2824,7 @@ index 753abad14bbfc5593762427bcfb32eaf7ee844ed..f211ce7e9d522b05ab25e4c9211b760c
            }
          }
          execution.markStarted();
-@@ -3979,11 +3979,11 @@ export class SubagentExecutor {
+@@ -4015,11 +4015,11 @@ export class SubagentExecutor {
            graphMemberInputs == null
              ? (asNonEmptyString(metadata?.agentId) ?? getEventAgentId(data))
              : getGraphEventMemberAgentId({
@@ -6460,135 +4105,10 @@ index d82edb0e5a5fac7df121ec6f8247864e00a5cea5..0316ce98ada028deb9be1d7f7fb40a71
 -
  });
 diff --git a/src/tools/toolBatchReplay.ts b/src/tools/toolBatchReplay.ts
-index ec99eb1da1823cc0ca592c319e9b20003a1a1c22..263f452b2897d2e431a3d8e33c278b4d328dcfee 100644
+index 91dd7cb8c1cbc2b86dee602d4ff931926bc4077e..9b5ac4126e90edd45c894f64afc9668df226d88f 100644
 --- a/src/tools/toolBatchReplay.ts
 +++ b/src/tools/toolBatchReplay.ts
-@@ -3,7 +3,10 @@ import { Command, MemorySaver, isCommand } from '@langchain/langgraph';
- import type { RunnableConfig } from '@langchain/core/runnables';
- import type { BaseMessage } from '@langchain/core/messages';
- import type { Interrupt } from '@langchain/langgraph';
--import type { SubagentResumeManifest, SubagentToolNodeResumeState } from '@/tools/subagent/SubagentReplay';
-+import type {
-+  SubagentResumeManifest,
-+  SubagentToolNodeResumeState,
-+} from '@/tools/subagent/SubagentReplay';
- import type { ToolOutputReferenceState } from '@/tools/toolOutputReferences';
- import type { ToolApprovalReviewEvidence } from '@/hitl/approvalReview';
- import {
-@@ -69,8 +72,12 @@ interface CheckpointPendingApproval extends ToolApprovalReviewEvidence {
-   value: Interrupt['value'];
- }
- 
--export function getCheckpointPendingApproval(config: RunnableConfig): CheckpointPendingApproval | undefined {
--  return config.configurable?.[TOOL_PENDING_APPROVAL_KEY] as CheckpointPendingApproval | undefined;
-+export function getCheckpointPendingApproval(
-+  config: RunnableConfig
-+): CheckpointPendingApproval | undefined {
-+  return config.configurable?.[TOOL_PENDING_APPROVAL_KEY] as
-+    | CheckpointPendingApproval
-+    | undefined;
- }
- 
- type ToolReplayConfig = {
-@@ -144,8 +151,10 @@ export function restoreToolReplayConfig(
-     publicPayload,
-     state?.approvalOwner
-   );
--  if (isToolApprovalInterrupt(publicPayload) &&
--    (review == null || (state != null && state.approvalOwner == null))) {
-+  if (
-+    isToolApprovalInterrupt(publicPayload) &&
-+    (review == null || (state != null && state.approvalOwner == null))
-+  ) {
-     throw new Error('Invalid tool approval checkpoint');
-   }
-   if (state != null) {
-@@ -153,7 +162,10 @@ export function restoreToolReplayConfig(
-   }
-   if (review != null) {
-     configurable[TOOL_APPROVAL_REVIEW_CONFIG_KEY] = review;
--    configurable[TOOL_PENDING_APPROVAL_KEY] = { ...review, value: payload } satisfies CheckpointPendingApproval;
-+    configurable[TOOL_PENDING_APPROVAL_KEY] = {
-+      ...review,
-+      value: payload,
-+    } satisfies CheckpointPendingApproval;
-   }
- }
- 
-@@ -165,26 +177,46 @@ function mergeParentReplayConfig(
-   const leftState = left[TOOL_BATCH_REPLAY_KEY];
-   const rightState = right[TOOL_BATCH_REPLAY_KEY];
-   const records = new Map<string, ToolBatchReplayRecord>();
--  for (const record of [...(leftState?.records ?? []), ...(rightState?.records ?? [])]) {
-+  for (const record of [
-+    ...(leftState?.records ?? []),
-+    ...(rightState?.records ?? []),
-+  ]) {
-     const key = JSON.stringify([record.owner, record.batch]);
-     const previous = records.get(key);
--    if (previous != null && stableStringify(previous) !== stableStringify(record)) {
-+    if (
-+      previous != null &&
-+      stableStringify(previous) !== stableStringify(record)
-+    ) {
-       throw new Error('Conflicting parent tool replay checkpoint records');
-     }
-     records.set(key, record);
-   }
-   const manifest = left[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY];
-   const other = right[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY];
--  const executions = new Map<string, SubagentResumeManifest['executions'][number]>();
--  for (const execution of [...(manifest?.executions ?? []), ...(other?.executions ?? [])]) {
--    const key = JSON.stringify([execution.parentToolCallId, execution.childRunId]);
-+  const executions = new Map<
-+    string,
-+    SubagentResumeManifest['executions'][number]
-+  >();
-+  for (const execution of [
-+    ...(manifest?.executions ?? []),
-+    ...(other?.executions ?? []),
-+  ]) {
-+    const key = JSON.stringify([
-+      execution.parentToolCallId,
-+      execution.childRunId,
-+    ]);
-     const previous = executions.get(key);
--    if (previous != null && stableStringify(previous) !== stableStringify(execution)) {
-+    if (
-+      previous != null &&
-+      stableStringify(previous) !== stableStringify(execution)
-+    ) {
-       throw new Error('Conflicting parent subagent checkpoint manifests');
-     }
-     executions.set(key, execution);
-   }
--  const review = left[TOOL_APPROVAL_REVIEW_CONFIG_KEY] ?? right[TOOL_APPROVAL_REVIEW_CONFIG_KEY];
-+  const review =
-+    left[TOOL_APPROVAL_REVIEW_CONFIG_KEY] ??
-+    right[TOOL_APPROVAL_REVIEW_CONFIG_KEY];
-   return {
-     [TOOL_APPROVAL_REVIEW_CONFIG_KEY]: review,
-     [TOOL_BATCH_REPLAY_KEY]: {
-@@ -192,10 +224,15 @@ function mergeParentReplayConfig(
-       version: 1,
-       records: [...records.values()],
-       approvalOwner: review?.owner,
--      interruptId: review?.interruptId ?? leftState?.interruptId ?? rightState?.interruptId,
-+      interruptId:
-+        review?.interruptId ??
-+        leftState?.interruptId ??
-+        rightState?.interruptId,
-     },
--    [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: executions.size === 0
--      ? undefined : { version: 1, executions: [...executions.values()] },
-+    [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]:
-+      executions.size === 0
-+        ? undefined
-+        : { version: 1, executions: [...executions.values()] },
-   };
- }
- 
-@@ -216,9 +253,9 @@ export function restoreToolReplayConfigs(
+@@ -258,9 +258,9 @@ export function restoreToolReplayConfigs(
    for (const pending of interrupts) {
      const restored: ToolReplayConfig &
        NonNullable<RunnableConfig['configurable']> = {
@@ -6601,227 +4121,7 @@ index ec99eb1da1823cc0ca592c319e9b20003a1a1c22..263f452b2897d2e431a3d8e33c278b4d
      restoreToolReplayConfig(restored, pending.id, pending.value);
      rebindToolBatchReplayScope(
        restored,
-@@ -234,11 +271,14 @@ export function restoreToolReplayConfigs(
-       requireValidSubagentResumeManifest(payload) ??
-       requireValidSubagentResumeManifest(stripToolBatchReplayState(payload));
-     const evidence: ToolReplayConfig = {
--      [TOOL_PENDING_APPROVAL_KEY]: getCheckpointPendingApproval({ configurable: restored }),
-+      [TOOL_PENDING_APPROVAL_KEY]: getCheckpointPendingApproval({
-+        configurable: restored,
-+      }),
-       [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: manifest,
--      [TOOL_BATCH_REPLAY_KEY]: resumed || replay == null
--        ? replay
--        : { ...replay, approvalOwner: undefined },
-+      [TOOL_BATCH_REPLAY_KEY]:
-+        resumed || replay == null
-+          ? replay
-+          : { ...replay, approvalOwner: undefined },
-       [TOOL_APPROVAL_REVIEW_CONFIG_KEY]: resumed ? review : undefined,
-     };
-     if (resumed) first ??= evidence;
-@@ -250,22 +290,25 @@ export function restoreToolReplayConfigs(
-         childScopes.add(execution.approvalExecutionScope);
-       } else executions.push(...execution.descendant.executions);
-     }
--    const memberRecords = manifest == null
--      ? replay?.records ?? []
--      : (replay?.records ?? []).filter((record) => {
--        const identity: unknown = JSON.parse(record.owner);
--        return Array.isArray(identity) && childScopes.has(identity[0]);
--      });
-+    const memberRecords =
-+      manifest == null
-+        ? (replay?.records ?? [])
-+        : (replay?.records ?? []).filter((record) => {
-+            const identity: unknown = JSON.parse(record.owner);
-+            return Array.isArray(identity) && childScopes.has(identity[0]);
-+          });
-     const owner = review?.owner ?? replay?.approvalOwner;
--    if (owner == null && memberRecords.length === 0) configs.set('', {
--      [TOOL_PENDING_APPROVAL_KEY]: undefined,
--      [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: undefined,
--      [TOOL_BATCH_REPLAY_KEY]: undefined,
--      [TOOL_APPROVAL_REVIEW_CONFIG_KEY]: undefined,
--    });
--    const owners = owner == null
--      ? new Set(memberRecords.map(record => record.owner))
--      : new Set([owner]);
-+    if (owner == null && memberRecords.length === 0)
-+      configs.set('', {
-+        [TOOL_PENDING_APPROVAL_KEY]: undefined,
-+        [SUBAGENT_RESUME_MANIFEST_CONFIG_KEY]: undefined,
-+        [TOOL_BATCH_REPLAY_KEY]: undefined,
-+        [TOOL_APPROVAL_REVIEW_CONFIG_KEY]: undefined,
-+      });
-+    const owners =
-+      owner == null
-+        ? new Set(memberRecords.map((record) => record.owner))
-+        : new Set([owner]);
-     for (const owner of owners) {
-       if (configs.has(owner)) {
-         throw new Error('Ambiguous tool replay checkpoint owner');
-@@ -278,7 +321,9 @@ export function restoreToolReplayConfigs(
-         const previous = parents.get(record.owner);
-         parents.set(
-           record.owner,
--          previous == null ? evidence : mergeParentReplayConfig(previous, evidence)
-+          previous == null
-+            ? evidence
-+            : mergeParentReplayConfig(previous, evidence)
-         );
-       }
-     }
-@@ -289,13 +334,20 @@ export function restoreToolReplayConfigs(
-   delete configurable[TOOL_BATCH_REPLAY_KEY];
-   delete configurable[TOOL_APPROVAL_REVIEW_CONFIG_KEY];
-   Object.assign(configurable, first);
--  if (first != null && first[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY] === undefined) {
-+  if (
-+    first != null &&
-+    first[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY] === undefined
-+  ) {
-     delete configurable[SUBAGENT_RESUME_MANIFEST_CONFIG_KEY];
-   }
-   if (configs.size > 1) configurable[TOOL_REPLAY_CONFIGS_KEY] = configs;
- }
- 
--export function matchesToolReplayBatch(saved: string, current: string | undefined, messageId?: string): boolean {
-+export function matchesToolReplayBatch(
-+  saved: string,
-+  current: string | undefined,
-+  messageId?: string
-+): boolean {
-   if (saved === current) return true;
-   if (messageId == null || messageId === '') return false;
-   const identity: unknown = JSON.parse(saved);
-@@ -316,31 +368,55 @@ export function getToolReplayConfig(
-   if (evidence == null && configs.has('')) {
-     const identity: unknown = JSON.parse(owner);
-     if (Array.isArray(identity)) {
--      const execution = JSON.stringify(identity.map((part, index) => index === 2 ? '' : part));
-+      const execution = JSON.stringify(
-+        identity.map((part, index) => (index === 2 ? '' : part))
-+      );
-       for (const key of configs.keys()) {
-         if (key === '') continue;
-         const sibling: unknown = JSON.parse(key);
--        if (Array.isArray(sibling) && execution === JSON.stringify(sibling.map((part, index) => index === 2 ? '' : part))) {
-+        if (
-+          Array.isArray(sibling) &&
-+          execution ===
-+            JSON.stringify(
-+              sibling.map((part, index) => (index === 2 ? '' : part))
-+            )
-+        ) {
-           evidence = configs.get('');
-           break;
-         }
-       }
-     }
--    if (evidence == null) throw new Error('Tool replay execution identity changed before resume');
-+    if (evidence == null)
-+      throw new Error('Tool replay execution identity changed before resume');
-   }
-   if (evidence == null) {
-     let hasApproval = false;
-     let hasCheckpointBatch = false;
-     for (const pending of configs.values()) {
-       const replay = pending[TOOL_BATCH_REPLAY_KEY];
--      hasApproval ||= pending[TOOL_PENDING_APPROVAL_KEY] != null || pending[TOOL_APPROVAL_REVIEW_CONFIG_KEY] != null || replay?.approvalOwner != null;
--      hasCheckpointBatch ||= batch != null && replay?.records.some((record) => matchesToolReplayBatch(record.batch, batch, messageId)) === true;
-+      hasApproval ||=
-+        pending[TOOL_PENDING_APPROVAL_KEY] != null ||
-+        pending[TOOL_APPROVAL_REVIEW_CONFIG_KEY] != null ||
-+        replay?.approvalOwner != null;
-+      hasCheckpointBatch ||=
-+        batch != null &&
-+        replay?.records.some((record) =>
-+          matchesToolReplayBatch(record.batch, batch, messageId)
-+        ) === true;
-     }
--    if (hasApproval && (hasCheckpointBatch || getToolReplayResumeStatus(config, undefined, false) !== 'stale')) {
--      throw new Error('Tool approval execution owner changed before resume — failing closed');
-+    if (
-+      hasApproval &&
-+      (hasCheckpointBatch ||
-+        getToolReplayResumeStatus(config, undefined, false) !== 'stale')
-+    ) {
-+      throw new Error(
-+        'Tool approval execution owner changed before resume — failing closed'
-+      );
-     }
-   }
--  const configurable: NonNullable<RunnableConfig['configurable']> = { ...config.configurable };
-+  const configurable: NonNullable<RunnableConfig['configurable']> = {
-+    ...config.configurable,
-+  };
-   delete configurable[TOOL_REPLAY_CONFIGS_KEY];
-   delete configurable[TOOL_PENDING_APPROVAL_KEY];
-   delete configurable[TOOL_BATCH_REPLAY_KEY];
-@@ -424,11 +500,12 @@ export function clearStaleToolApprovalConfig(
-   delete configurable[TOOL_PENDING_APPROVAL_KEY];
-   delete configurable[TOOL_REPLAY_CONFIGS_KEY];
-   const state = getToolBatchReplayState(configurable);
--  const records = batch == null
--    ? []
--    : (state?.records.filter(
--      (record) => record.owner === owner && record.batch === batch
--    ) ?? []);
-+  const records =
-+    batch == null
-+      ? []
-+      : (state?.records.filter(
-+          (record) => record.owner === owner && record.batch === batch
-+        ) ?? []);
-   if (state == null || records.length === 0) {
-     delete configurable[TOOL_BATCH_REPLAY_KEY];
-     return;
-@@ -458,10 +535,15 @@ export function isChildToolReplayOwner(
-   const manifest = requireValidSubagentResumeManifest(config.configurable);
-   if (manifest == null || trustedParentCallIds.size === 0) return false;
-   const identity: unknown = JSON.parse(owner);
--  if (!Array.isArray(identity) ||
-+  if (
-+    !Array.isArray(identity) ||
-     (identity.length !== 3 && identity.length !== 5) ||
--    identity[1] !== '') return false;
--  const pending = manifest.executions.filter((execution) => trustedParentCallIds.has(execution.parentToolCallId));
-+    identity[1] !== ''
-+  )
-+    return false;
-+  const pending = manifest.executions.filter((execution) =>
-+    trustedParentCallIds.has(execution.parentToolCallId)
-+  );
-   while (pending.length > 0) {
-     const execution = pending.pop()!;
-     if (execution.approvalExecutionScope === identity[0]) return true;
-@@ -499,8 +581,14 @@ export function rebindToolBatchReplayScope(
-   const pending = getCheckpointPendingApproval(config);
-   if (pending?.owner != null) {
-     configurable[TOOL_PENDING_APPROVAL_KEY] = {
--      ...pending, owner: rebind(pending.owner),
--      value: rebindToolBatchReplayPayload(pending.value, sourceScope, destinationScope, destinationThreadId),
-+      ...pending,
-+      owner: rebind(pending.owner),
-+      value: rebindToolBatchReplayPayload(
-+        pending.value,
-+        sourceScope,
-+        destinationScope,
-+        destinationThreadId
-+      ),
-     };
-   }
-   const state = getToolBatchReplayState(configurable);
-@@ -646,15 +734,16 @@ export async function attachToolBatchReplayState(
-   if (records.length === 0 && approvalOwner == null) {
-     return payload;
-   }
--  const inline = isRecord(publicPayload) &&
-+  const inline =
-+    isRecord(publicPayload) &&
-     Object.getPrototypeOf(publicPayload) === Object.prototype;
-   const result = {
+@@ -746,9 +746,9 @@ export async function attachToolBatchReplayState(
      ...(inline
        ? publicPayload
        : {
@@ -6834,7 +4134,7 @@ index ec99eb1da1823cc0ca592c319e9b20003a1a1c22..263f452b2897d2e431a3d8e33c278b4d
      [TOOL_BATCH_REPLAY_KEY]: {
        version: 1,
        approvalOwner,
-@@ -711,8 +800,8 @@ export async function restoreToolBatchReplayState(
+@@ -805,8 +805,8 @@ export async function restoreToolBatchReplayState(
              )?.codeSessionBaseline;
              const baselineNames = Array.isArray(codeSessionBaseline)
                ? codeSessionBaseline.map((pair) =>
@@ -6845,9 +4145,9 @@ index ec99eb1da1823cc0ca592c319e9b20003a1a1c22..263f452b2897d2e431a3d8e33c278b4d
                : [];
              if (
                result == null ||
-@@ -750,11 +839,11 @@ export async function restoreToolBatchReplayState(
+@@ -845,11 +845,11 @@ export async function restoreToolBatchReplayState(
              seen.add(entry[0]);
-             const output = isCommand(result.output)
+             const output = isSavedCommand(result.output)
                ? new Command({
 -                update: result.output.update,
 -                goto: result.output.goto,

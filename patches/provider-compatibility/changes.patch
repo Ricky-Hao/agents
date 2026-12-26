@@ -66,10 +66,10 @@ index fce211d2e9ceabc056d614e16ac34daa482b8f6a..82c8fd0da8a556a8d2fa2ecb49363074
      return validatedResult;
    }
 diff --git a/src/llm/bedrock/cachePoints.ts b/src/llm/bedrock/cachePoints.ts
-index c28fdfc1a983fd4b2b588a0d83aef9f76f3c9319..3947f144ce9ea86247790ce1b864d6d9f67ea7c0 100644
+index 13740dfe47a175495ab8a68eca2d48779210e12e..46aafc2105d65fe586faaf71b4f92d5e3982483d 100644
 --- a/src/llm/bedrock/cachePoints.ts
 +++ b/src/llm/bedrock/cachePoints.ts
-@@ -12,7 +12,6 @@ function isConverseCachePoint(block: unknown): boolean {
+@@ -14,7 +14,6 @@ function isConverseCachePoint(block: unknown): boolean {
      typeof block === 'object' &&
        block !== null &&
        'cachePoint' in block &&
@@ -77,7 +77,7 @@ index c28fdfc1a983fd4b2b588a0d83aef9f76f3c9319..3947f144ce9ea86247790ce1b864d6d9
        typeof block.cachePoint === 'object' &&
        block.cachePoint !== null &&
        'type' in block.cachePoint
-@@ -63,7 +62,7 @@ export function applyCachePointsToConversePayload(fields: {
+@@ -65,7 +64,7 @@ export function applyCachePointsToConversePayload(fields: {
      const hasNovaToolBlock =
        isNovaModel &&
        lastContent.some(
@@ -87,11 +87,11 @@ index c28fdfc1a983fd4b2b588a0d83aef9f76f3c9319..3947f144ce9ea86247790ce1b864d6d9
            block !== null &&
            ('toolResult' in block || 'toolUse' in block)
 diff --git a/src/llm/bedrock/index.ts b/src/llm/bedrock/index.ts
-index 665f1bcaefa3e8402812c94950059d1ece7e6eaf..d642313be4ad7993720e69bcb0a751b8fbf90a40 100644
+index 1a80f701b745df169a3e8eddf4f4f36164b457b8..ac0e6ab6d209a2e6c994dd64d542cf8c86d42c52 100644
 --- a/src/llm/bedrock/index.ts
 +++ b/src/llm/bedrock/index.ts
-@@ -245,10 +245,10 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
-     const toolConfig =
+@@ -271,10 +271,10 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
+     const cachedToolConfig =
        this.promptCache === true && supportsBedrockToolCache(this.cacheModelId)
          ? insertBedrockToolCachePoint(
 -          baseToolConfig,
@@ -103,9 +103,9 @@ index 665f1bcaefa3e8402812c94950059d1ece7e6eaf..d642313be4ad7993720e69bcb0a751b8
 +            resolveBedrockPromptCacheTtl(this.promptCacheTtl, this.cacheModelId)
 +          )
          : baseToolConfig;
- 
-     /** Service tier from options or fall back to class-level setting */
-@@ -475,7 +475,7 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
+     /** Inserted first all the same: the insert also strips the tools' cache markers. */
+     const toolConfig =
+@@ -611,7 +611,7 @@ export class CustomChatBedrockConverse extends ChatBedrockConverse {
        const enrichChunk = this.enrichChunk.bind(this);
        const source = (async function* (): AsyncGenerator<
          SmoothItem<BedrockEmittedChunk>
@@ -166,24 +166,10 @@ index 029ebfa79923a548eee77e9fdd68e1d6d82fd3ea..4b119959a7e916d160dd7b4d4ce50360
  const OPENAI_MODEL = 'global.openai.gpt-6.1-sol';
  const CLAUDE_MODEL = 'global.anthropic.claude-sonnet-5-5';
 diff --git a/src/llm/google/index.ts b/src/llm/google/index.ts
-index e1b8d937caceafa2d56508e97331a949f9ae164b..274f51943e6a83961d84636af5e63a76322469e8 100644
+index 555f668becaba8bf122f53da04508e2a9920e0ba..7a6c166ed0eb2ee5fe527f61be6ae749625f315d 100644
 --- a/src/llm/google/index.ts
 +++ b/src/llm/google/index.ts
-@@ -235,10 +235,9 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
-       total_tokens: usageMetadata.totalTokenCount ?? 0,
-     };
- 
--    if ((usageMetadata.cachedContentTokenCount ?? 0) > 0) {
--      output.input_token_details ??= {};
--      output.input_token_details.cache_read =
--        usageMetadata.cachedContentTokenCount;
-+    const cacheRead = usageMetadata.cachedContentTokenCount ?? 0;
-+    if (cacheRead > 0) {
-+      output.input_token_details = { cache_read: cacheRead };
-     }
- 
-     // gemini-3-pro-preview has bracket based tracking of tokens per request
-@@ -247,17 +246,14 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
+@@ -247,17 +247,14 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
          0,
          (usageMetadata.promptTokenCount ?? 0) - 200000
        );
@@ -191,7 +177,7 @@ index e1b8d937caceafa2d56508e97331a949f9ae164b..274f51943e6a83961d84636af5e63a76
 -        0,
 -        (usageMetadata.cachedContentTokenCount ?? 0) - 200000
 -      );
-+      const cachedOver200k = Math.max(0, cacheRead - 200000);
++      const cachedOver200k = Math.max(0, (usageMetadata.cachedContentTokenCount ?? 0) - 200000);
        if (over200k > 0) {
          output.input_token_details = {
            ...output.input_token_details,
@@ -203,7 +189,7 @@ index e1b8d937caceafa2d56508e97331a949f9ae164b..274f51943e6a83961d84636af5e63a76
          output.input_token_details = {
            ...output.input_token_details,
            cache_read_over_200k: cachedOver200k,
-@@ -285,11 +281,11 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
+@@ -285,11 +282,11 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
          ...toolConfig,
          ...(functionCallingConfig?.mode === FunctionCallingMode.AUTO
            ? {
@@ -221,10 +207,10 @@ index e1b8d937caceafa2d56508e97331a949f9ae164b..274f51943e6a83961d84636af5e63a76
          includeServerSideToolInvocations: true,
        } as ToolConfig;
 diff --git a/src/llm/google/utils/common.ts b/src/llm/google/utils/common.ts
-index 0bab809eb0fd55688baabcd19e0f988af3b98055..6d371bd4ec9c1b16e9318ab479bf3660aceb16d7 100644
+index 3cac7078bd438627cb62b33ebd348d3bd3a8aee2..7a7d80fe58f01312303606a4e141c36de011f3e0 100644
 --- a/src/llm/google/utils/common.ts
 +++ b/src/llm/google/utils/common.ts
-@@ -144,23 +144,23 @@ export function convertAuthorToRole(
+@@ -148,23 +148,23 @@ export function convertAuthorToRole(
    author: string
  ): (typeof POSSIBLE_ROLES)[number] {
    switch (author) {
@@ -262,7 +248,7 @@ index 0bab809eb0fd55688baabcd19e0f988af3b98055..6d371bd4ec9c1b16e9318ab479bf3660
    }
  }
  
-@@ -503,8 +503,8 @@ export function convertMessageContentToParts(
+@@ -576,8 +576,8 @@ export function convertMessageContentToParts(
  
      const result = Array.isArray(message.content)
        ? (message.content
@@ -273,7 +259,7 @@ index 0bab809eb0fd55688baabcd19e0f988af3b98055..6d371bd4ec9c1b16e9318ab479bf3660
        : message.content;
  
      if (message.status === 'error') {
-@@ -913,10 +913,10 @@ export function convertResponseContentToChatGenerationChunk(
+@@ -982,10 +982,10 @@ export function convertResponseContentToChatGenerationChunk(
    const response_metadata: Record<string, unknown> | undefined =
      toolCallChunks.length > 0
        ? {
@@ -300,10 +286,10 @@ index 763c2127dbbd8e85dad8db0754bc3fc6580abe86..d70995e7fb02342ceec80b39cc5429c0
      const newObj = { ...obj };
  
 diff --git a/src/llm/invoke.accounting.test.ts b/src/llm/invoke.accounting.test.ts
-index 02c39ad9130cf8b38c9a2e9f4ea2ce0df0d42884..49f1b9dd1f3ded4396d5d4ca859c4ff6005d8ca6 100644
+index 3b25c1efe9c45927cff171223192498d668dd1a9..1f8e4d901d84fdfdc1c7215e1ba9d86738e92852 100644
 --- a/src/llm/invoke.accounting.test.ts
 +++ b/src/llm/invoke.accounting.test.ts
-@@ -23,11 +23,11 @@ function modelReturning(
+@@ -26,11 +26,11 @@ function modelReturning(
      invoke: async () => response,
      ...(mode === 'stream'
        ? {
@@ -321,10 +307,10 @@ index 02c39ad9130cf8b38c9a2e9f4ea2ce0df0d42884..49f1b9dd1f3ded4396d5d4ca859c4ff6
    } as ChatModel;
  }
 diff --git a/src/llm/invoke.test.ts b/src/llm/invoke.test.ts
-index 0575762d68dba8fd0f5d321ab6d2aa4ec0e96bc9..19f0b2ccc95587a7551912857b45f3860b138a04 100644
+index 0a27271d754eb2596e3c3a3d9305d55b33d4bc56..4c9973be50f26fbbe18868220633512d6719a286 100644
 --- a/src/llm/invoke.test.ts
 +++ b/src/llm/invoke.test.ts
-@@ -871,24 +871,44 @@ describe('tryFallbackProviders applies the same lazy annotation transform', () =
+@@ -917,24 +917,44 @@ describe('tryFallbackProviders applies the same lazy annotation transform', () =
    });
  
    it.each(['input', 'window', undefined] as const)(
@@ -383,27 +369,10 @@ index 0575762d68dba8fd0f5d321ab6d2aa4ec0e96bc9..19f0b2ccc95587a7551912857b45f386
        jest.dontMock('@/llm/init');
      }
 diff --git a/src/llm/invoke.ts b/src/llm/invoke.ts
-index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb9ab502c1 100644
+index e6f537a9e3d47d3d9f437068aef04e25f43b8b2a..66d25a9c188815612ca2faf5db99a7b7d21790a7 100644
 --- a/src/llm/invoke.ts
 +++ b/src/llm/invoke.ts
-@@ -680,9 +680,13 @@ export async function attemptInvoke(
-     policy == null
-       ? preparedRequest
-       : {
--        ...preparedRequest,
--        model: withProviderTextBoundary(preparedRequest.model, policy, provider),
--      };
-+          ...preparedRequest,
-+          model: withProviderTextBoundary(
-+            preparedRequest.model,
-+            policy,
-+            provider
-+          ),
-+        };
-   const configuredModel =
-     providerStampedConfig.metadata?.[Constants.INVOKED_MODEL];
-   const modelId =
-@@ -695,9 +699,9 @@ export async function attemptInvoke(
+@@ -839,9 +839,9 @@ export async function attemptInvoke(
        ...(modelId == null
          ? {}
          : {
@@ -416,28 +385,7 @@ index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb
        /**
         * One `attemptInvoke` call is one model attempt; primary, fallback,
         * and retry attempts within a node otherwise share the same langgraph
-@@ -749,11 +753,18 @@ export async function attemptInvoke(
-   } catch (error) {
-     if (policy != null && config?.signal?.aborted === true) {
-       const reason: unknown = config.signal.reason;
--      if (reason instanceof StreamLimitExceededError || reason instanceof PreparedSubagentError) {
-+      if (
-+        reason instanceof StreamLimitExceededError ||
-+        reason instanceof PreparedSubagentError
-+      ) {
-         prepared?.finish(preparedAttempt, undefined, reason);
-         throw reason;
-       }
--      const cancelled = new ProviderTextProtectionError(reason instanceof ProviderTextProtectionError ? reason.code : 'cancelled');
-+      const cancelled = new ProviderTextProtectionError(
-+        reason instanceof ProviderTextProtectionError
-+          ? reason.code
-+          : 'cancelled'
-+      );
-       prepared?.finish(preparedAttempt, undefined, cancelled);
-       throw cancelled;
-     }
-@@ -808,8 +819,8 @@ async function attemptInvokeBody(
+@@ -1049,8 +1049,8 @@ async function attemptInvokeBody(
        provider,
        captureRunId: captureModelRunId
          ? (runId: string): void => {
@@ -448,7 +396,7 @@ index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb
          : undefined,
      });
    }
-@@ -863,12 +874,12 @@ async function attemptInvokeBody(
+@@ -1104,12 +1104,12 @@ async function attemptInvokeBody(
        restartController == null
          ? invocationConfig
          : {
@@ -467,52 +415,7 @@ index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb
      const restartGraceMs = resolveRestartGraceMs(
        context?.preemption?.restartGraceMs
      );
-@@ -1056,7 +1067,11 @@ async function attemptInvokeBody(
-         notePreemptRestartedRun(sealedRunId, finalChunk);
-       }
-       restartRoute = 'aborted';
--      restartController.abort(providerTextProtection == null ? undefined : createProviderTextRestartCancellation());
-+      restartController.abort(
-+        providerTextProtection == null
-+          ? undefined
-+          : createProviderTextRestartCancellation()
-+      );
-       return true;
-     };
-     const unsubscribeWake =
-@@ -1323,7 +1338,8 @@ async function attemptInvokeBody(
-         restartRoute === 'aborted' &&
-         !(error instanceof StreamLimitExceededError) &&
-         !(error instanceof PreparedSubagentError) &&
--        (!(error instanceof ProviderTextProtectionError) || isProviderTextRestartCancellation(error)) &&
-+        (!(error instanceof ProviderTextProtectionError) ||
-+          isProviderTextRestartCancellation(error)) &&
-         config.signal?.aborted !== true;
-       if (!ownAbort) {
-         throw error;
-@@ -1617,7 +1633,11 @@ export async function tryFallbackProviders({
-     config?: RunnableConfig;
-   }) => BaseMessage[] | Promise<BaseMessage[]>;
- }): Promise<Partial<t.BaseGraphState> | undefined> {
--  if (primaryError instanceof ProviderTextProtectionError || isProviderCancellation(primaryError)) throw primaryError;
-+  if (
-+    primaryError instanceof ProviderTextProtectionError ||
-+    isProviderCancellation(primaryError)
-+  )
-+    throw primaryError;
-   config?.signal?.throwIfAborted();
-   const isOverflow = (
-     error: unknown,
-@@ -1641,7 +1661,7 @@ export async function tryFallbackProviders({
-         provider: fb.provider,
-         clientOptions: fb.clientOptions,
-         tools,
--        ...(disableToolCalling == null ? {} : {disableToolCalling}),
-+        ...(disableToolCalling == null ? {} : { disableToolCalling }),
-       });
-       /**
-        * Stamp the fallback's configured model onto callback metadata so
-@@ -1655,12 +1675,12 @@ export async function tryFallbackProviders({
+@@ -1967,12 +1967,12 @@ export async function tryFallbackProviders({
          fbModelName == null
            ? config
            : {
@@ -531,7 +434,7 @@ index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb
        const preparationInput = {
          model: fbModel as t.ChatModel,
          messages,
-@@ -1757,8 +1777,8 @@ export async function tryFallbackProviders({
+@@ -2069,8 +2069,8 @@ export async function tryFallbackProviders({
          maxContextTokens: fb.maxContextTokens,
          ...(overflowContext?.provider === fb.provider
            ? {
@@ -543,10 +446,10 @@ index 734ad23c7e01e5f1418d02d4548713923d4f300e..3bc40008b4dd4b62aee599127c5ae2eb
        };
        if (isOverflow(e, fallbackOverflowContext)) {
 diff --git a/src/llm/openai/index.ts b/src/llm/openai/index.ts
-index 8bfad44db1b3b7d643a26bb1a4d125663576a2f2..5270bcec0c7e0e51854e6014644456ac606cf27d 100644
+index 5ebc93254fd744a6bb812a214408b38d98dac9ab..6ddb9fbf9b6f449ac298005a35c35297893a7f9d 100644
 --- a/src/llm/openai/index.ts
 +++ b/src/llm/openai/index.ts
-@@ -1655,7 +1655,7 @@ async function* delayStreamChunks(
+@@ -1809,7 +1809,7 @@ async function* delayStreamChunks(
  ): AsyncGenerator<ChatGenerationChunk> {
    const source = (async function* (): AsyncGenerator<
      SmoothItem<ChatGenerationChunk>
@@ -555,7 +458,7 @@ index 8bfad44db1b3b7d643a26bb1a4d125663576a2f2..5270bcec0c7e0e51854e6014644456ac
      for await (const chunk of chunks) {
        yield toSmoothItem(chunk);
      }
-@@ -2452,10 +2452,10 @@ class LibreChatOpenAIResponses extends OriginalChatOpenAIResponses {
+@@ -2616,10 +2616,10 @@ class LibreChatOpenAIResponses extends OriginalChatOpenAIResponses {
      const cacheControl =
        promptCache === true
          ? buildAnthropicCacheControl(
@@ -568,7 +471,7 @@ index 8bfad44db1b3b7d643a26bb1a4d125663576a2f2..5270bcec0c7e0e51854e6014644456ac
 -        )
          : undefined;
      const baseParams = applyManagedRequestParams(
-       super.invocationParams(options),
+       preserveResponsesToolChoice(
 diff --git a/src/llm/stream/chunkAdapters.ts b/src/llm/stream/chunkAdapters.ts
 index ea3491db5ef82b0f8da56a95de57da7aab387707..7b33bc788eb845605155121f78a2b8c90df5aca6 100644
 --- a/src/llm/stream/chunkAdapters.ts
@@ -583,10 +486,10 @@ index ea3491db5ef82b0f8da56a95de57da7aab387707..7b33bc788eb845605155121f78a2b8c9
        yield toGenerationSmoothItem(chunk, getReasoningKwargsText);
      }
 diff --git a/src/messages/cache.tail.test.ts b/src/messages/cache.tail.test.ts
-index f2e9684331c333cb0181b69f6520216b1fa5f3eb..4b8454007872ec67335fae1e07f0f1f8ff3cddb2 100644
+index d25e25b23b12c795aab36d2ed5d41043b4f14b9f..84e621f9b148127fdedcacef5c243ff581e32c13 100644
 --- a/src/messages/cache.tail.test.ts
 +++ b/src/messages/cache.tail.test.ts
-@@ -36,7 +36,11 @@ function countCacheMarkers(
+@@ -42,7 +42,11 @@ function countCacheMarkers(
        continue;
      }
      for (const block of message.content) {
@@ -599,7 +502,7 @@ index f2e9684331c333cb0181b69f6520216b1fa5f3eb..4b8454007872ec67335fae1e07f0f1f8
          count++;
        }
      }
-@@ -379,7 +383,7 @@ function countCachePoints(
+@@ -385,7 +389,7 @@ function countCachePoints(
        continue;
      }
      for (const block of message.content) {
@@ -609,19 +512,9 @@ index f2e9684331c333cb0181b69f6520216b1fa5f3eb..4b8454007872ec67335fae1e07f0f1f8
        }
      }
 diff --git a/src/messages/cache.ts b/src/messages/cache.ts
-index c77a4d579eca42293d338364d0e0e821a8019ab3..d914317df3dbcd44773d320c658c5ef9c7c7711f 100644
+index 849835237bdfa52487e7bfbe98a79db33088c97c..43d913d99bc32a307b9bf6df2500b6576b2de16a 100644
 --- a/src/messages/cache.ts
 +++ b/src/messages/cache.ts
-@@ -3,8 +3,8 @@ import { BaseMessage, MessageContentComplex } from '@langchain/core/messages';
- import type Anthropic from '@anthropic-ai/sdk';
- import type { AnthropicMessage } from '@/types/messages';
- import { hasComputerCallOutputMarker } from '@/utils/toolContent';
--import { toLangChainContent } from './langchain';
- import { isReasoningContentBlock } from './reasoningTypes';
-+import { toLangChainContent } from './langchain';
- import { ContentTypes } from '@/common/enum';
- 
- type MessageWithContent = {
 @@ -136,7 +136,7 @@ function deepCloneContent<T extends string | MessageContentComplex[]>(
      return content;
    }
@@ -631,18 +524,7 @@ index c77a4d579eca42293d338364d0e0e821a8019ab3..d914317df3dbcd44773d320c658c5ef9
        if (typeof block !== 'object' || block == null || isProxy(block)) {
          return block;
        }
-@@ -412,9 +412,7 @@ function isCachePoint(block: unknown): boolean {
-  * Anchoring the only breakpoint on a block that is about to disappear silently
-  * loses tail caching, so all of these are excluded.
-  */
--const NON_ANCHORABLE_BLOCK_TYPES = new Set([
--  'input_json_delta',
--]);
-+const NON_ANCHORABLE_BLOCK_TYPES = new Set(['input_json_delta']);
- 
- /**
-  * A block can anchor the tail cache breakpoint when it is a real content block
-@@ -725,7 +723,7 @@ export function addCacheControlToStablePrefixMessages<
+@@ -795,7 +795,7 @@ export function addCacheControlToStablePrefixMessages<
   */
  function hasAnthropicCacheControl(content: MessageContentComplex[]): boolean {
    for (let i = 0; i < content.length; i++) {
@@ -651,14 +533,6 @@ index c77a4d579eca42293d338364d0e0e821a8019ab3..d914317df3dbcd44773d320c658c5ef9
      if (typeof block !== 'object' || block == null || isProxy(block)) {
        continue;
      }
-@@ -1039,7 +1037,6 @@ export function addBedrockTailCacheControl<
-           cachePoint: buildBedrockCachePoint(ttl),
-         } as MessageContentComplex);
-         cachePointPlaced = true;
--        modified = true;
-       }
-     } else if (typeof content === 'string' && canPlaceCachePoint) {
-       workingContent = [
 diff --git a/src/specs/eager-bedrock.live.test.ts b/src/specs/eager-bedrock.live.test.ts
 index 740aa2c380da1b83ab8a99058b7efcdc781c4e88..e5ec972531cfd04421023396be82dc9306939137 100644
 --- a/src/specs/eager-bedrock.live.test.ts

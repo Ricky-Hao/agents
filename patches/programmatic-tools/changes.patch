@@ -1,5 +1,5 @@
 diff --git a/src/index.ts b/src/index.ts
-index 0335360319e3dc9e5fde7ab52ab295693f972564..5ea8e3d8df7e786b02f2f2e1fb58ec98754570c4 100644
+index 14c6724b42bfb6194db298bbc068dc461a00032a..99fdc7eefbef348e4b47df702b00365c693dd489 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -20,6 +20,7 @@ export * from './tools/GitHubCompare';
@@ -11,13 +11,13 @@ index 0335360319e3dc9e5fde7ab52ab295693f972564..5ea8e3d8df7e786b02f2f2e1fb58ec98
  export * from './tools/SkillTool';
  export * from './tools/SubagentTool';
 diff --git a/src/tools/ProgrammaticToolCalling.ts b/src/tools/ProgrammaticToolCalling.ts
-index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3dc30d245 100644
+index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..c9d8e6ae27b852f03ec9dcef444ba44624dbace7 100644
 --- a/src/tools/ProgrammaticToolCalling.ts
 +++ b/src/tools/ProgrammaticToolCalling.ts
-@@ -29,6 +29,13 @@ import {
-   selectProgrammaticTools,
+@@ -30,6 +30,13 @@ import {
    type ProgrammaticInvocationParams,
  } from './ProgrammaticCallerPolicy';
+ import { applyPreToolUseHooksForBridge } from './ProgrammaticToolApproval';
 +import {
 +  INTENT_PROPERTY,
 +  PROGRAMMATIC_TOOL_INPUT,
@@ -28,7 +28,7 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
  import {
    clampCodeApiRunTimeoutMs,
    createCodeApiRunTimeoutSchema,
-@@ -47,8 +54,8 @@ import {
+@@ -48,8 +55,8 @@ import {
    logCodeApiDiagnostic,
  } from '@/tools/diagnostics';
  import { appendExecutionArtifactFileSummary } from './CodeSessionFileSummary';
@@ -38,7 +38,7 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
  import { Constants } from '@/common';
  
  config();
-@@ -57,8 +64,7 @@ config();
+@@ -58,8 +65,7 @@ config();
  const DEFAULT_MAX_ROUND_TRIPS = 20;
  
  const DEFAULT_RUN_TIMEOUT_MS = resolveCodeApiRunTimeoutMs();
@@ -48,7 +48,7 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
  const CANCELLATION_REQUEST_TIMEOUT_MS = 2_000;
  
  // ============================================================================
-@@ -631,202 +637,14 @@ export function unwrapToolResponse(
+@@ -632,202 +638,14 @@ export function unwrapToolResponse(
    result: unknown,
    isMCPTool: boolean
  ): unknown {
@@ -253,11 +253,11 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
  
    if (typeof input !== 'string') {
      if (!schemaKind.string || schemaKind.object) {
-@@ -892,17 +710,24 @@ export async function executeTools(
-     }
- 
-     try {
--      const result = await tool.invoke(normalizeToolInput(call.input, tool), {
+@@ -916,17 +734,24 @@ export async function executeTools(
+             ? gate.input.input
+             : normalizeToolInput(gate.input, tool);
+       }
+-      const result = await tool.invoke(input, {
 +      const invokeConfig = {
          metadata: { [programmaticToolName]: true },
 +      };
@@ -268,7 +268,7 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
 +        value: call.id,
        });
 +      const result = await tool.invoke(
-+        stripIntentForInvoke(normalizeToolInput(call.input, tool), tool),
++        stripIntentForInvoke(input, tool),
 +        invokeConfig
 +      );
  
@@ -283,7 +283,7 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
        };
      } catch (error) {
        return {
-@@ -978,9 +803,9 @@ export function formatCompletedResponse(
+@@ -1002,9 +827,9 @@ export function formatCompletedResponse(
          : {}),
        ...(response.runtime_session_id != null
          ? {
@@ -297,10 +297,10 @@ index 04cfa477d2f9278ca82975873eefa016bf3eead8..e4d57811f0cecdff504bf5e03cf931d3
      } satisfies t.ProgrammaticExecutionArtifact,
    ];
 diff --git a/src/tools/ToolSearch.ts b/src/tools/ToolSearch.ts
-index 9e5742ceb904825a10eca72c043558a08fdd6242..723444a4df4077ea0d550e9933994aaed847acf9 100644
+index bdc20928e0825b76e56c899a11bd4ddef45bc4e5..8aa1e5d0ba431c186a9752e6258f77ba0f138d12 100644
 --- a/src/tools/ToolSearch.ts
 +++ b/src/tools/ToolSearch.ts
-@@ -737,7 +737,7 @@ function generateSearchScript(
+@@ -809,7 +809,7 @@ function generateSearchScript(
      '// Compile regex (pattern is sanitized client-side)',
      'var regex;',
      'try {',
@@ -309,7 +309,7 @@ index 9e5742ceb904825a10eca72c043558a08fdd6242..723444a4df4077ea0d550e9933994aae
      '} catch (e) {',
      '  regex = new RegExp(pattern.replace(/[.*+?^${}()[\\]\\\\|]/g, "\\\\$&"), "i");',
      '}',
-@@ -748,32 +748,32 @@ function generateSearchScript(
+@@ -820,32 +820,32 @@ function generateSearchScript(
      'for (var j = 0; j < tools.length; j++) {',
      '  var tool = tools[j];',
      '  var bestScore = 0;',
@@ -351,7 +351,7 @@ index 9e5742ceb904825a10eca72c043558a08fdd6242..723444a4df4077ea0d550e9933994aae
      '        snippet = paramNames;',
      '      }',
      '    }',
-@@ -1164,11 +1164,11 @@ ${mcpNote}${toolsListSection}
+@@ -1398,11 +1398,11 @@ ${mcpNote}${toolsListSection}
        const { resolved: matchedServers, unresolved: unknownServers } =
          hasServerFilter
            ? resolveServerFilters(
@@ -368,7 +368,7 @@ index 9e5742ceb904825a10eca72c043558a08fdd6242..723444a4df4077ea0d550e9933994aae
            : { resolved: [], unresolved: [] };
  
        const activeServers = matchedServers.filter(
-@@ -1349,7 +1349,7 @@ ${mcpNote}${toolsListSection}
+@@ -1687,7 +1687,7 @@ ${mcpNote}${toolsListSection}
          };
  
          const proxyAgent = resolveFetchProxyAgent(EXEC_ENDPOINT);
@@ -423,10 +423,10 @@ index 0000000000000000000000000000000000000000..0e6f8f31823c17726478594d1c886e8e
 +  );
 +});
 diff --git a/src/tools/__tests__/ProgrammaticToolCalling.test.ts b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
-index ee378e86d7111f27efc0eed82cd07d34d839b5ba..7756804171ca97b021cec498186f228dcefb625b 100644
+index 3444322e50f4d48ba17fbdfbdc8ca34049f1d4f8..508255f4627927469d42e265a311c5d3c9ea7a7d 100644
 --- a/src/tools/__tests__/ProgrammaticToolCalling.test.ts
 +++ b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
-@@ -703,15 +703,13 @@ describe('ProgrammaticToolCalling', () => {
+@@ -735,15 +735,13 @@ describe('ProgrammaticToolCalling', () => {
          );
        });
  
@@ -444,7 +444,7 @@ index ee378e86d7111f27efc0eed82cd07d34d839b5ba..7756804171ca97b021cec498186f228d
        });
      });
  
-@@ -1147,7 +1145,8 @@ for member in team:
+@@ -1179,7 +1177,8 @@ for member in team:
      });
  
      it.each([{ size: -1 }, { max_files: 70 }, {}])(
@@ -454,7 +454,7 @@ index ee378e86d7111f27efc0eed82cd07d34d839b5ba..7756804171ca97b021cec498186f228d
          const [output, artifact] = formatCompletedResponse({
            status: 'completed',
            stdout: 'done\n',
-@@ -1162,7 +1161,8 @@ for member in team:
+@@ -1194,7 +1193,8 @@ for member in team:
  
          expect(output).not.toContain('omitted from delivery');
          expect(artifact.artifact_truncation).toBeUndefined();
@@ -464,7 +464,7 @@ index ee378e86d7111f27efc0eed82cd07d34d839b5ba..7756804171ca97b021cec498186f228d
  
      it.each([1, 70])(
        'preserves other response metadata when reason count is %i',
-@@ -1196,7 +1196,9 @@ for member in team:
+@@ -1228,7 +1228,9 @@ for member in team:
          expect(output).toContain('stderr:\ndiagnostic');
          expect(output).toContain('Artifact delivery warning:');
          expect(output).toContain('Generated files:');
@@ -475,7 +475,7 @@ index ee378e86d7111f27efc0eed82cd07d34d839b5ba..7756804171ca97b021cec498186f228d
          expect(artifact).toEqual({
            session_id: response.session_id,
            runtime_session_id: response.runtime_session_id,
-@@ -1211,24 +1213,33 @@ for member in team:
+@@ -1243,24 +1245,33 @@ for member in team:
        }
      );
  
@@ -1935,29 +1935,10 @@ index 352de620bec041542a2b705da05226d334c55a5e..727c65e2158eae2ab468c980b9b37049
      if (typeof patch.from === 'string' && typeof patch.to === 'string') {
        outcome_patch = { from: patch.from, to: patch.to };
 diff --git a/src/tools/local/resolveLocalExecutionTools.ts b/src/tools/local/resolveLocalExecutionTools.ts
-index 87980fc5d51ece8cee69166acec89e8ae439de33..8a3c60dac712e00967bcc65b094a0a2c90a32f6f 100644
+index 596ed7a1a6270cc27c1854ff75151fe88185124b..dd3b525ee661df6116389d94e9001afedf8c61e5 100644
 --- a/src/tools/local/resolveLocalExecutionTools.ts
 +++ b/src/tools/local/resolveLocalExecutionTools.ts
-@@ -1,14 +1,14 @@
- import type * as t from '@/types';
--import {
--  createLocalBashProgrammaticToolCallingTool,
--  createLocalProgrammaticToolCallingTool,
--} from './LocalProgrammaticToolCalling';
- import {
-   CLOUDFLARE_CODING_TOOL_NAMES,
-   createCloudflareCodingToolBundle,
-   createCloudflareCodingTools,
-   createCloudflareExecutionTool,
- } from '@/tools/cloudflare';
-+import {
-+  createLocalBashProgrammaticToolCallingTool,
-+  createLocalProgrammaticToolCallingTool,
-+} from './LocalProgrammaticToolCalling';
- import {
-   createLocalCodingToolBundle,
-   createLocalCodingToolDefinitions,
-@@ -224,16 +224,16 @@ function createLocalExecutionTool(
+@@ -244,16 +244,16 @@ function createLocalExecutionTool(
    config: t.LocalExecutionConfig
  ): t.GenericTool | undefined {
    switch (name) {
@@ -1984,35 +1965,7 @@ index 87980fc5d51ece8cee69166acec89e8ae439de33..8a3c60dac712e00967bcc65b094a0a2c
    }
  }
  
-@@ -339,9 +339,10 @@ export function resolveLocalToolsForBinding(args: {
-           cloudflareTool != null
-       );
- 
--    const resolvedTools = replacements.length === 0
--      ? args.tools
--      : mergeToolsByName(args.tools, replacements);
-+    const resolvedTools =
-+      replacements.length === 0
-+        ? args.tools
-+        : mergeToolsByName(args.tools, replacements);
-     return filterToolsForDirectCaller(
-       resolvedTools,
-       args.toolRegistry,
-@@ -376,9 +377,10 @@ export function resolveLocalToolsForBinding(args: {
-     )
-     .filter((localTool): localTool is t.GenericTool => localTool != null);
- 
--  const resolvedTools = replacements.length === 0
--    ? args.tools
--    : mergeToolsByName(args.tools, replacements);
-+  const resolvedTools =
-+    replacements.length === 0
-+      ? args.tools
-+      : mergeToolsByName(args.tools, replacements);
-   return filterToolsForDirectCaller(
-     resolvedTools,
-     args.toolRegistry,
-@@ -397,8 +399,8 @@ export function resolveLocalToolRegistry(args: {
+@@ -419,8 +419,8 @@ export function resolveLocalToolRegistry(args: {
    const registry = new Map(args.toolRegistry ?? []);
    const selectedNames = shouldUseCloudflareSandboxExecution(args.toolExecution)
      ? getSelectedCloudflareCodingToolNames(
@@ -2023,30 +1976,6 @@ index 87980fc5d51ece8cee69166acec89e8ae439de33..8a3c60dac712e00967bcc65b094a0a2c
      : undefined;
    const localSelected =
      selectedNames == null
-@@ -615,21 +617,13 @@ export function resolveLocalExecutionTools(args: {
-       for (const localTool of bundle.tools) {
-         toolMap.set(localTool.name, localTool);
-         localImplementationNames.add(localTool.name);
--        addDirectToolName(
--          directToolNames,
--          localTool.name,
--          args.toolRegistry
--        );
-+        addDirectToolName(directToolNames, localTool.name, args.toolRegistry);
-       }
-     } else {
-       for (const localTool of createLocalCodingTools(localConfig)) {
-         toolMap.set(localTool.name, localTool);
-         localImplementationNames.add(localTool.name);
--        addDirectToolName(
--          directToolNames,
--          localTool.name,
--          args.toolRegistry
--        );
-+        addDirectToolName(directToolNames, localTool.name, args.toolRegistry);
-       }
-     }
-   }
 diff --git a/src/tools/response.ts b/src/tools/response.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..7d200934a51ba85c2c8f33936dab07149c1b44e7

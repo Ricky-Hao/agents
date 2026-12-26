@@ -384,10 +384,10 @@ index faf6053deb393eeb65f4a02244336b4cdb7b0984..a9467af5f1cead98fb712856d65d4db4
  export const LocalCodeExecutionToolDescription = `
  Runs code on the local machine in the configured working directory. Unlike the remote Code API sandbox, this tool can see the local repository, installed runtimes, environment variables, and filesystem available to the host process.
 diff --git a/src/types/tools.ts b/src/types/tools.ts
-index d35cf5fb6c26027d1e5085823194602428676f67..6918a4425b7b3af43cb12f02d899a6ec8e20e14e 100644
+index 0f964f8b93c6c87330956e593b3fd3e2211f95a3..72782410c7e43999897d4eb23c1ed15ced2ccd2a 100644
 --- a/src/types/tools.ts
 +++ b/src/types/tools.ts
-@@ -990,7 +990,8 @@ export type LocalExecutionConfig = {
+@@ -1028,7 +1028,8 @@ export type LocalExecutionConfig = {
     * Opt-in cap, in characters, on the results the model reads most:
     * `read_file` keeps whole lines up to the cap (and its `limit`, when
     * given) with an `offset` hint to continue, `grep_search` cuts long match lines and stops
