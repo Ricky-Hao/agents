@@ -1,29 +1,5 @@
-diff --git a/src/llm/anthropic/index.ts b/src/llm/anthropic/index.ts
-index b99a00fea2a73b7805d95d0b67b3a29f03d9a609..1ba298ed61fa03fe01ec2f61d511a9b035440d1e 100644
---- a/src/llm/anthropic/index.ts
-+++ b/src/llm/anthropic/index.ts
-@@ -870,7 +870,7 @@ export class CustomAnthropic extends ChatAnthropicMessages {
- 
-     const source = (async function* (): AsyncGenerator<
-       SmoothItem<AnthropicEmittedChunk>
--      > {
-+    > {
-       for await (const data of stream) {
-         const result = _makeMessageChunkFromAnthropicEvent(
-           data as Anthropic.Beta.Messages.BetaRawMessageStreamEvent,
-@@ -938,8 +938,8 @@ export class CustomAnthropic extends ChatAnthropicMessages {
-             const chunkForPiece =
-               !piece.isFirst && cloned.usage_metadata != null
-                 ? new AIMessageChunk(
--                  Object.assign({}, cloned, { usage_metadata: undefined })
--                )
-+                    Object.assign({}, cloned, { usage_metadata: undefined })
-+                  )
-                 : cloned;
-             return toEmittedChunk(piece.text, chunkForPiece);
-           },
 diff --git a/src/llm/anthropic/utils/message_inputs.ts b/src/llm/anthropic/utils/message_inputs.ts
-index 3ab78f1b450cb529bdc801d710752fafb6344415..760b2bbf89028b6ec4f887a26081f018451d4d4d 100644
+index 3ab78f1b450cb529bdc801d710752fafb6344415..cd352c20abe89609fdade64c61b100d40f496a9a 100644
 --- a/src/llm/anthropic/utils/message_inputs.ts
 +++ b/src/llm/anthropic/utils/message_inputs.ts
 @@ -147,6 +147,10 @@ export function normalizeAnthropicToolCallId(
@@ -62,58 +38,8 @@ index 3ab78f1b450cb529bdc801d710752fafb6344415..760b2bbf89028b6ec4f887a26081f018
      return { content, cacheControl: undefined, isError: undefined };
    }
  
-@@ -368,15 +371,15 @@ function _ensureMessageContents(
-           unwrapped.content == null
-             ? undefined
-             : _formatContent(
--              unwrapped.content === toolMessageContent
--                ? toolMessage
--                : cloneToolMessageWithContent(
--                  toolMessage,
-+                unwrapped.content === toolMessageContent
-+                  ? toolMessage
-+                  : cloneToolMessageWithContent(
-+                      toolMessage,
-                       unwrapped.content as Parameters<
-                         typeof cloneToolMessageWithContent
-                       >[1]
--                )
--            );
-+                    )
-+              );
-         // Hoist a tail cache_control off the inner content onto the
-         // tool_result block itself (the documented cacheable position).
-         const { content: hoistedContent, cacheControl: innerCacheControl } =
-@@ -990,8 +993,8 @@ function _formatContent(message: BaseMessage) {
-         ) {
-           const matchingToolCall = isAIMessage(message)
-             ? message.tool_calls?.find(
--              (toolCall) => toolCall.id === contentPartCopy.id
--            )
-+                (toolCall) => toolCall.id === contentPartCopy.id
-+              )
-             : undefined;
-           if (matchingToolCall) {
-             contentPartCopy.input = matchingToolCall.args;
-@@ -1167,11 +1170,11 @@ export function _convertMessagesToAnthropicPayload(
-               clientToolCalls.length > 0
-                 ? clientToolCalls.map(_convertLangChainToolCallToAnthropic)
-                 : [
--                  {
--                    type: 'text' as const,
--                    text: ANTHROPIC_EMPTY_TEXT_PLACEHOLDER,
--                  },
--                ],
-+                    {
-+                      type: 'text' as const,
-+                      text: ANTHROPIC_EMPTY_TEXT_PLACEHOLDER,
-+                    },
-+                  ],
-           };
-         } else {
-           return {
 diff --git a/src/llm/openai/utils/index.ts b/src/llm/openai/utils/index.ts
-index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59d34569c1 100644
+index 2d8a4b676249ccf1f09357ae45245720286ac52d..897c24a900788a06651c5706a73a3da95498c7ec 100644
 --- a/src/llm/openai/utils/index.ts
 +++ b/src/llm/openai/utils/index.ts
 @@ -133,6 +133,7 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
@@ -123,47 +49,6 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
 +    // eslint-disable-next-line no-console -- Preserve diagnostics for custom provider roles.
      console.warn(`Unknown message role: ${message.role}`);
    }
- 
-@@ -142,23 +143,23 @@ function extractGenericMessageCustomRole(message: ChatMessage) {
- export function messageToOpenAIRole(message: BaseMessage): OpenAIRoleEnum {
-   const type = message._getType();
-   switch (type) {
--  case 'system':
--    return 'system';
--  case 'ai':
--    return 'assistant';
--  case 'human':
--    return 'user';
--  case 'function':
--    return 'function';
--  case 'tool':
--    return 'tool';
--  case 'generic': {
--    if (!ChatMessage.isInstance(message))
--      throw new Error('Invalid generic chat message');
--    return extractGenericMessageCustomRole(message);
--  }
--  default:
--    throw new Error(`Unknown message type: ${type}`);
-+    case 'system':
-+      return 'system';
-+    case 'ai':
-+      return 'assistant';
-+    case 'human':
-+      return 'user';
-+    case 'function':
-+      return 'function';
-+    case 'tool':
-+      return 'tool';
-+    case 'generic': {
-+      if (!ChatMessage.isInstance(message))
-+        throw new Error('Invalid generic chat message');
-+      return extractGenericMessageCustomRole(message);
-+    }
-+    default:
-+      throw new Error(`Unknown message type: ${type}`);
-   }
- }
  
 @@ -175,14 +176,14 @@ const completionsApiContentBlockConverter: StandardContentBlockConverter<{
    },
@@ -247,19 +132,6 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
          },
        };
      }
-@@ -389,9 +382,9 @@ export function _convertMessagesToOpenAIParams(
-       content =
-         options?.preserveToolCacheControl === true
-           ? getBoundedCacheControlledTextToolContent(
--            message.content,
--            HARD_MAX_TOOL_RESULT_CHARS
--          )
-+              message.content,
-+              HARD_MAX_TOOL_RESULT_CHARS
-+            )
-           : undefined;
-       content ??= serializeStructuredValueBounded(
-         message.content,
 @@ -428,11 +421,16 @@ export function _convertMessagesToOpenAIParams(
        completionParam.function_call = message.additional_kwargs.function_call;
        completionParam.content = '';
@@ -296,56 +168,7 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
        typeof message.additional_kwargs.audio === 'object' &&
        'id' in message.additional_kwargs.audio
      ) {
-@@ -579,18 +577,18 @@ function _convertReasoningSummaryToOpenAIResponsesParams(
-   const summary: OpenAIClient.Responses.ResponseReasoningItem.Summary[] = (
-     reasoning.summary.length > 1
-       ? reasoning.summary.reduce(
--        (acc, curr) => {
--          const last = acc.at(-1);
-+          (acc, curr) => {
-+            const last = acc.at(-1);
- 
--          if (last!.index === curr.index) {
-+            if (last!.index === curr.index) {
-               last!.text += curr.text;
--          } else {
--            acc.push(curr);
--          }
--          return acc;
--        },
--        [{ ...reasoning.summary[0] }]
--      )
-+            } else {
-+              acc.push(curr);
-+            }
-+            return acc;
-+          },
-+          [{ ...reasoning.summary[0] }]
-+        )
-       : reasoning.summary
-   ).map(({ index: _index, ...part }) => part);
- 
-@@ -644,13 +642,13 @@ export function _convertMessagesToOpenAIResponsesParams(
-           const output: OpenAIClient.Responses.ResponseComputerToolCallOutputScreenshot =
-             'image_url' in screenshot
-               ? {
--                type: 'computer_screenshot',
--                image_url: screenshot.image_url,
--              }
-+                  type: 'computer_screenshot',
-+                  image_url: screenshot.image_url,
-+                }
-               : {
--                type: 'computer_screenshot',
--                file_id: screenshot.file_id,
--              };
-+                  type: 'computer_screenshot',
-+                  file_id: screenshot.file_id,
-+                };
-           const computerCallOutput: ResponsesInputItem = {
-             type: 'computer_call_output',
-             output,
-@@ -662,13 +660,16 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -662,7 +660,10 @@ export function _convertMessagesToOpenAIResponsesParams(
          return {
            type: 'function_call_output',
            call_id: toolMessage.tool_call_id,
@@ -357,15 +180,6 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
            output:
              typeof toolMessage.content !== 'string'
                ? serializeStructuredValueBounded(
--                toolMessage.content,
--                HARD_MAX_TOOL_RESULT_CHARS
--              ).content
-+                  toolMessage.content,
-+                  HARD_MAX_TOOL_RESULT_CHARS
-+                ).content
-               : toolMessage.content,
-         };
-       }
 @@ -676,7 +677,7 @@ export function _convertMessagesToOpenAIResponsesParams(
        if (role === 'assistant') {
          // if we have the original response items, just reuse them
@@ -396,7 +210,7 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
            if (typeof content === 'string') {
              content = [{ type: 'output_text', text: content, annotations: [] }];
            }
-@@ -718,35 +722,42 @@ export function _convertMessagesToOpenAIResponsesParams(
+@@ -718,7 +722,10 @@ export function _convertMessagesToOpenAIResponsesParams(
          input.push({
            type: 'message',
            role: 'assistant',
@@ -408,40 +222,7 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
              ? { id: lcMsg.id }
              : {}),
            content:
-             typeof content === 'string'
-               ? content
-               : content.flatMap((item) => {
--                if (item.type === 'text') {
--                  const textItem = item as MessageContentComplex & {
-+                  if (item.type === 'text') {
-+                    const textItem = item as MessageContentComplex & {
-                       annotations?: unknown[];
-                     };
--                  return {
--                    type: 'output_text',
--                    text: item.text,
--                    annotations: textItem.annotations ?? [],
--                  };
--                }
-+                    return {
-+                      type: 'output_text',
-+                      text: item.text,
-+                      annotations: textItem.annotations ?? [],
-+                    };
-+                  }
- 
--                if (item.type === 'output_text' || item.type === 'refusal') {
--                  return item;
--                }
-+                  if (item.type === 'output_text' || item.type === 'refusal') {
-+                    return item;
-+                  }
- 
--                return [];
--              }),
-+                  return [];
-+                }),
-         } as ResponsesInputItem);
+@@ -746,7 +753,11 @@ export function _convertMessagesToOpenAIResponsesParams(
  
          const functionCallIds = additional_kwargs[_FUNCTION_CALL_IDS_MAP_KEY];
  
@@ -532,117 +313,6 @@ index 2d8a4b676249ccf1f09357ae45245720286ac52d..167d3da65f2a2673d927e3ac19741e59
  
      additional_kwargs.reasoning = {
        // We only capture ID in the first chunk or else the concatenated result of all chunks will
-diff --git a/src/llm/openai/utils/messages.test.ts b/src/llm/openai/utils/messages.test.ts
-index 6fa6fd5c3362a6cd5f82d12b9fa1cfeea1063ba6..fd7ba16dcc60d148037c26d60774c44847c25dc2 100644
---- a/src/llm/openai/utils/messages.test.ts
-+++ b/src/llm/openai/utils/messages.test.ts
-@@ -3,7 +3,10 @@ import {
-   _convertMessagesToOpenAIParams,
-   _convertMessagesToOpenAIResponsesParams,
- } from './index';
--import { calculateMaxToolCallInputChars, HARD_MAX_TOOL_RESULT_CHARS } from '@/utils/truncation';
-+import {
-+  calculateMaxToolCallInputChars,
-+  HARD_MAX_TOOL_RESULT_CHARS,
-+} from '@/utils/truncation';
- 
- describe('Responses reasoning summaries', () => {
-   it.each([
-diff --git a/src/messages/__tests__/recency.test.ts b/src/messages/__tests__/recency.test.ts
-index 9cd6210c0c13fcaa1cb80e1bc9f08a39aeb9924f..4d70ef26c3b75e459272742922d16d9e1225f901 100644
---- a/src/messages/__tests__/recency.test.ts
-+++ b/src/messages/__tests__/recency.test.ts
-@@ -865,31 +865,73 @@ describe('splitAtRecencyBoundary', () => {
- });
- 
- describe('pruned windows that begin inside a tool-running turn', () => {
--  const units = (native: boolean): BaseMessage[] => Array.from({length: 4}, (_, i) => native ? [
--    new AIMessage({content: [{type: 'tool_use', id: `call-${i}`, name: 'search', input: {}}]}),
--    new HumanMessage({content: [{type: 'tool_result', tool_use_id: `call-${i}`, content: `result ${i}`}]}),
--  ] : [
--    new AIMessage({content: '', tool_calls: [{id: `call-${i}`, name: 'search', args: {}}]}),
--    new ToolMessage({content: `result ${i}`, tool_call_id: `call-${i}`}),
--  ]).flat();
--
--  it.each([false, true])('retains a bounded, paired tool tail without a user message (native=%s)', (native) => {
--    const messages = units(native);
--    const split = splitAtRecencyBoundary(messages, {turns: 2, tokens: 30, tokenCounter: () => 10});
--    expect(split.head).toEqual(messages.slice(0, -2));
--    expect(split.tail).toEqual(messages.slice(-2));
--    expect(split.usedIntraTurnFallback).toBe(true);
--  });
-+  const units = (native: boolean): BaseMessage[] =>
-+    Array.from({ length: 4 }, (_, i) =>
-+      native
-+        ? [
-+            new AIMessage({
-+              content: [
-+                {
-+                  type: 'tool_use',
-+                  id: `call-${i}`,
-+                  name: 'search',
-+                  input: {},
-+                },
-+              ],
-+            }),
-+            new HumanMessage({
-+              content: [
-+                {
-+                  type: 'tool_result',
-+                  tool_use_id: `call-${i}`,
-+                  content: `result ${i}`,
-+                },
-+              ],
-+            }),
-+          ]
-+        : [
-+            new AIMessage({
-+              content: '',
-+              tool_calls: [{ id: `call-${i}`, name: 'search', args: {} }],
-+            }),
-+            new ToolMessage({
-+              content: `result ${i}`,
-+              tool_call_id: `call-${i}`,
-+            }),
-+          ]
-+    ).flat();
-+
-+  it.each([false, true])(
-+    'retains a bounded, paired tool tail without a user message (native=%s)',
-+    (native) => {
-+      const messages = units(native);
-+      const split = splitAtRecencyBoundary(messages, {
-+        turns: 2,
-+        tokens: 30,
-+        tokenCounter: () => 10,
-+      });
-+      expect(split.head).toEqual(messages.slice(0, -2));
-+      expect(split.tail).toEqual(messages.slice(-2));
-+      expect(split.usedIntraTurnFallback).toBe(true);
-+    }
-+  );
- 
-   it('retains an entire indivisible newest exchange when its budget is smaller', () => {
-     const messages = units(false).slice(-2);
--    const split = splitAtRecencyBoundary(messages, {tokens: 5, tokenCounter: () => 10});
-+    const split = splitAtRecencyBoundary(messages, {
-+      tokens: 5,
-+      tokenCounter: () => 10,
-+    });
-     expect(split.tail).toEqual(messages);
-   });
- 
-   it('honors an explicitly disabled recent tail', () => {
-     const messages = units(false);
--    const split = splitAtRecencyBoundary(messages, {turns: 0, tokens: 30, tokenCounter: () => 10});
-+    const split = splitAtRecencyBoundary(messages, {
-+      turns: 0,
-+      tokens: 30,
-+      tokenCounter: () => 10,
-+    });
-     expect(split.head).toBe(messages);
-     expect(split.tail).toEqual([]);
-   });
 diff --git a/src/messages/format.ts b/src/messages/format.ts
 index 63ec503b5517d874d0d7fc6f7e74aa0f7902317f..6766753c2958c88320d4e7bdf96394cbe8be900a 100644
 --- a/src/messages/format.ts
@@ -877,58 +547,6 @@ index 6035784771bca5425da9bc481441a09640312647..a29c197681fffb10ce275a97db417568
        additional_kwargs,
      });
      setProviderMessageProvenance(message, [
-diff --git a/src/messages/recency.ts b/src/messages/recency.ts
-index 8457f8dd2601497750304f5db2a015bb55febb90..389ececf55c0872b1f376969e68ec4095928b6bd 100644
---- a/src/messages/recency.ts
-+++ b/src/messages/recency.ts
-@@ -456,7 +456,7 @@ function inspectPairingBalancedWindow(
-     }
-   }
-   while (starts[starts.length - 1] > newestExchangeStart) starts.pop();
--  return {starts, hasCompletedToolCalls};
-+  return { starts, hasCompletedToolCalls };
- }
- 
- /** Safe suffix starts that keep the newest exchange and its source lineage. */
-@@ -473,12 +473,22 @@ function splitToolWindowAtRecencyBoundary(
- ): RecencySplit | undefined {
-   const tokens = options.tokens ?? options.intraTurnTokens;
-   const count = options.tokenCounter;
--  if (tokens == null || !Number.isFinite(tokens) || tokens <= 0 || count == null) return undefined;
--  const {starts, hasCompletedToolCalls} = inspectPairingBalancedWindow(messages, options.provider);
-+  if (
-+    tokens == null ||
-+    !Number.isFinite(tokens) ||
-+    tokens <= 0 ||
-+    count == null
-+  )
-+    return undefined;
-+  const { starts, hasCompletedToolCalls } = inspectPairingBalancedWindow(
-+    messages,
-+    options.provider
-+  );
-   if (!hasCompletedToolCalls) return undefined;
-   const suffixTokens = new Array<number>(messages.length + 1);
-   suffixTokens[messages.length] = 0;
--  for (let i = messages.length - 1; i >= 0; i--) suffixTokens[i] = suffixTokens[i + 1] + count(messages[i]);
-+  for (let i = messages.length - 1; i >= 0; i--)
-+    suffixTokens[i] = suffixTokens[i + 1] + count(messages[i]);
-   let tailStartIndex = starts[starts.length - 1];
-   for (const start of starts) {
-     if (suffixTokens[start] <= tokens) {
-@@ -487,7 +497,10 @@ function splitToolWindowAtRecencyBoundary(
-     }
-   }
-   return {
--    head: messages.slice(0, tailStartIndex), tail: messages.slice(tailStartIndex),
--    tailStartIndex, tailTurnCount: 0, usedIntraTurnFallback: true,
-+    head: messages.slice(0, tailStartIndex),
-+    tail: messages.slice(tailStartIndex),
-+    tailStartIndex,
-+    tailTurnCount: 0,
-+    usedIntraTurnFallback: true,
-   };
- }
 diff --git a/src/messages/reducer.ts b/src/messages/reducer.ts
 index d3479fa71432626908c4025a04ea37dbb8c2e819..af8f6abe953ea6e426072fe5e3b626bd36d29d12 100644
 --- a/src/messages/reducer.ts
@@ -1041,7 +659,7 @@ index 0000000000000000000000000000000000000000..0b0f00dd8327dc60b716fd5a4408f6d1
 +  });
 +}
 diff --git a/src/stream.ts b/src/stream.ts
-index cdcd2cd9c832f8bb880c163e69f71100c953f6b3..d3e54cf77924db21b2ca20226e520fdf5814c22c 100644
+index cdcd2cd9c832f8bb880c163e69f71100c953f6b3..22273efac97440e79fe21d23d7854ee11dfbda06 100644
 --- a/src/stream.ts
 +++ b/src/stream.ts
 @@ -35,6 +35,7 @@ import {
@@ -1052,34 +670,6 @@ index cdcd2cd9c832f8bb880c163e69f71100c953f6b3..d3e54cf77924db21b2ca20226e520fdf
    getMessageCreationContentMetadata,
    splitAssistantTextContentByPhase,
  } from '@/messages/assistantPhase';
-@@ -946,11 +947,11 @@ function createEagerToolExecutionPlan(args: {
- 
-   const unstartedToolCalls = skipExisting
-     ? toolCalls.filter((toolCall) => {
--      if (toolCall.id == null || toolCall.id === '') {
--        return true;
--      }
--      return !graph.eagerEventToolExecutions.has(toolCall.id);
--    })
-+        if (toolCall.id == null || toolCall.id === '') {
-+          return true;
-+        }
-+        return !graph.eagerEventToolExecutions.has(toolCall.id);
-+      })
-     : toolCalls;
-   // Drop host-excluded tools only AFTER the batch-level guards above have run
-   // against the full batch, so excluding a call never hides a sibling direct
-@@ -1371,8 +1372,8 @@ function recordEagerToolCallChunks(args: {
-     const existing =
-       previous == null || shouldReset
-         ? {
--          argsText: '',
--        }
-+            argsText: '',
-+          }
-         : previous;
-     const id = incomingId ?? existing.id;
-     const name = incomingName ?? existing.name;
 @@ -2636,6 +2637,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
  
    const contentParts: Array<t.MessageContentComplex | undefined> = [];
@@ -1134,15 +724,6 @@ index cdcd2cd9c832f8bb880c163e69f71100c953f6b3..d3e54cf77924db21b2ca20226e520fdf
      if (meta?.agentId != null) {
        contentPart.agentId = meta.agentId;
      }
-@@ -2822,7 +2840,7 @@ export function createContentAggregator(): t.ContentAggregatorResult {
-     finalUpdate = false
-   ): void => {
-     if (!contentPart) {
--      console.warn('No content part found in \'updateContent\'');
-+      console.warn("No content part found in 'updateContent'");
-       return;
-     }
-     const partType = contentPart.type ?? '';
 @@ -2859,17 +2877,21 @@ export function createContentAggregator(): t.ContentAggregatorResult {
        partType.startsWith(ContentTypes.TEXT) &&
        (incomingText !== undefined ||

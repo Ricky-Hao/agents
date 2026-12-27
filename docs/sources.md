@@ -16,10 +16,9 @@
 | `summary-stream` | 摘要压缩和摘要占位、推理内容抽取与摘要失败事件。继承 `message-provenance` 的消息结构和共享 hunks。 |
 | `programmatic-tools` | 程序化调用标识、intent、续接、富结果和错误归一化、本地工具选择与导出。 |
 | `artifact-guidance` | Python、Bash 与代码执行器的产物和跨技能文件提示。继承 `programmatic-tools` 的调用入口和测试。 |
-| `checkpoint-replay` | 审批中断、工具批次、子代理和 checkpoint 重放。含原 fork 对同组实现和测试的格式调整。 |
 | `provider-compatibility` | 提示缓存、供应商流适配、token 用量和代理兼容性。 |
-| `local-tool-result-caps` | 本地工具输出上限、截断提示和 workspace 执行相关检查。 |
-| `sdk-validation` | SDK 开发规范、lint、Langfuse 测试及 decisions HTTP 超时测试修正。 |
+| `local-tool-result-caps` | 本地 grep 跳过文件的截断提示和输出上限检查。 |
+| `sdk-validation` | SDK 开发规范、lint、Langfuse 及 decisions HTTP 超时测试。另覆盖上游审批、子图 HITL 与工具批次重放的 15 个套件。 |
 | `sdk-consumer-docs` | SDK README 与迁移文档。依赖它所述的包元数据、摘要和工具行为。 |
 | `upstream-publish-guard` | 历史 fork 对上游 npm publish 和 GitHub Release jobs 的仓库限定。发版流程另行移除 workflows。 |
 | `tool-image-read` | `read_image` 的同轮根图引用、直接工具执行和 Responses 预算投影。`4.2.11-ricky.2` 首次交付，`4.2.11-ricky.3` 支持宿主已确认的前台提问 saver，`4.2.11-ricky.4` 修正选图回执。 [补丁说明](../patches/tool-image-read/README.md) |
@@ -28,10 +27,10 @@
 
 ## v4.2.41 同步
 
-从维护版本 `1e7f524a2f1b56d9a8da8631badc7e13b6776aa2` 的 `4.2.11-ricky.4` 同步到 `dd01492f02674e7b9bf8f7e8491f9caa7edc8ac5`，候选为 `4.2.41-ricky.1`。保留 12 组。历史来源见上，当前执行顺序和检查见 manifest。
+从维护版本 `1e7f524a2f1b56d9a8da8631badc7e13b6776aa2` 的 `4.2.11-ricky.4` 同步到 `dd01492f02674e7b9bf8f7e8491f9caa7edc8ac5`，候选为 `4.2.41-ricky.2`。当前 11 组沿用维护提交 `205c1ec3c4a385a4f016c4c40fe618e064c75dfb` 的功能，只携带必要差异。历史来源见上，当前执行顺序和检查见 manifest。
 
 - `package-metadata` 从新锁用 npm 更新版本和 axios，保留打包排除项。`upstream-publish-guard` 仍限制原发布工作流，发版 tip 另行移除所有工作流。
 - `message-provenance` 与 `summary-stream` 保留 Skill、phase、失败与缓冲事件。上游 `aca03d109a1f97cdc63b4a0687b673101a2ae149` 按摘要重启签名推理链。合同使用成功摘要实际携带的 boundary，分别验证 coverage 与位置回退。沿用上游引用文件压缩、排队摘要的尾部切分、接收方计数和自适应思考预算。
-- `programmatic-tools` 在 `b151fa650e4ac173d6be4e9946ea7e1b8a456d22` 的远端审批通过后，按执行 schema 处理改写后的参数。原始 UI 参数与调用 ID 仍经不可枚举 symbol 传给主机。`artifact-guidance` 保留内部文件与交付路径提示，沿用上游文件引用说明和请求参数白名单。
-- `checkpoint-replay` 采用 `e54da921212661b9b9587179dab9f004410275fa` 的 LangGraph 1.7 中断列表与旧单条兼容处理。保留审批、子图与工具批次的重放测试。`provider-compatibility` 采用 `21713eda37c178b05bf95a8e2dbff5729149d7e3` 的 Gemini 缓存未命中零值，沿用 Bedrock 双断点和 Nova 限制。`local-tool-result-caps` 仍限制本地执行结果。
+- `programmatic-tools` 在 `b151fa650e4ac173d6be4e9946ea7e1b8a456d22` 的远端审批通过后，按执行 schema 处理改写后的参数。原始 UI 参数与调用 ID 仍经不可枚举 symbol 传给主机。`artifact-guidance` 在工具描述、参数和系统提示中分别保留独立可见的指引，同一入口只说明一次临时文件与防规避规则，区分持久项目与托管沙箱，沿用上游文件引用说明和请求参数白名单。
+- `provider-compatibility` 采用 `21713eda37c178b05bf95a8e2dbff5729149d7e3` 的 Gemini 缓存未命中零值，沿用 Bedrock 双断点和 Nova 限制。`local-tool-result-caps` 在上游限长逻辑中保留长路径的 `skipped: ` 标识与相应回归。
 - `tool-image-read` 沿用 `43effa7e6aa3fe89857fe6ebcfaffff16ec56545` 的普通图片独立预算。读回时再扣除当前图片，仍执行请求测量与张数上限。`sdk-validation` 保留本地规范和追踪合同，继承上游隐私规则。`sdk-consumer-docs` 对齐本轮主机和归档版本。

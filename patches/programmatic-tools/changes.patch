@@ -11,7 +11,7 @@ index 14c6724b42bfb6194db298bbc068dc461a00032a..99fdc7eefbef348e4b47df702b00365c
  export * from './tools/SkillTool';
  export * from './tools/SubagentTool';
 diff --git a/src/tools/ProgrammaticToolCalling.ts b/src/tools/ProgrammaticToolCalling.ts
-index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..c9d8e6ae27b852f03ec9dcef444ba44624dbace7 100644
+index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..467ae51486771d74108926a81d52c5c85819a700 100644
 --- a/src/tools/ProgrammaticToolCalling.ts
 +++ b/src/tools/ProgrammaticToolCalling.ts
 @@ -30,6 +30,13 @@ import {
@@ -38,17 +38,7 @@ index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..c9d8e6ae27b852f03ec9dcef444ba446
  import { Constants } from '@/common';
  
  config();
-@@ -58,8 +65,7 @@ config();
- const DEFAULT_MAX_ROUND_TRIPS = 20;
- 
- const DEFAULT_RUN_TIMEOUT_MS = resolveCodeApiRunTimeoutMs();
--const CODE_API_PROGRAMMATIC_REQUEST_HEADER =
--  'X-LibreChat-Code-Request-ID';
-+const CODE_API_PROGRAMMATIC_REQUEST_HEADER = 'X-LibreChat-Code-Request-ID';
- const CANCELLATION_REQUEST_TIMEOUT_MS = 2_000;
- 
- // ============================================================================
-@@ -632,202 +638,14 @@ export function unwrapToolResponse(
+@@ -632,202 +639,14 @@ export function unwrapToolResponse(
    result: unknown,
    isMCPTool: boolean
  ): unknown {
@@ -253,7 +243,7 @@ index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..c9d8e6ae27b852f03ec9dcef444ba446
  
    if (typeof input !== 'string') {
      if (!schemaKind.string || schemaKind.object) {
-@@ -916,17 +734,24 @@ export async function executeTools(
+@@ -916,17 +735,24 @@ export async function executeTools(
              ? gate.input.input
              : normalizeToolInput(gate.input, tool);
        }
@@ -283,91 +273,10 @@ index a0839b3dffbdda77fa8cbe29291a0e8f5b9a89e9..c9d8e6ae27b852f03ec9dcef444ba446
        };
      } catch (error) {
        return {
-@@ -1002,9 +827,9 @@ export function formatCompletedResponse(
-         : {}),
-       ...(response.runtime_session_id != null
-         ? {
--          runtime_session_id: response.runtime_session_id,
--          runtime_status: response.runtime_status,
--        }
-+            runtime_session_id: response.runtime_session_id,
-+            runtime_status: response.runtime_status,
-+          }
-         : {}),
-     } satisfies t.ProgrammaticExecutionArtifact,
-   ];
 diff --git a/src/tools/ToolSearch.ts b/src/tools/ToolSearch.ts
-index bdc20928e0825b76e56c899a11bd4ddef45bc4e5..8aa1e5d0ba431c186a9752e6258f77ba0f138d12 100644
+index bdc20928e0825b76e56c899a11bd4ddef45bc4e5..8509f727dddcf58fa6d9ef68db68735ed2b66ed4 100644
 --- a/src/tools/ToolSearch.ts
 +++ b/src/tools/ToolSearch.ts
-@@ -809,7 +809,7 @@ function generateSearchScript(
-     '// Compile regex (pattern is sanitized client-side)',
-     'var regex;',
-     'try {',
--    '  regex = new RegExp(pattern, \'i\');',
-+    "  regex = new RegExp(pattern, 'i');",
-     '} catch (e) {',
-     '  regex = new RegExp(pattern.replace(/[.*+?^${}()[\\]\\\\|]/g, "\\\\$&"), "i");',
-     '}',
-@@ -820,32 +820,32 @@ function generateSearchScript(
-     'for (var j = 0; j < tools.length; j++) {',
-     '  var tool = tools[j];',
-     '  var bestScore = 0;',
--    '  var matchedField = \'\';',
--    '  var snippet = \'\';',
-+    "  var matchedField = '';",
-+    "  var snippet = '';",
-     '',
-     '  // Search name (highest priority)',
--    '  if (searchFields.indexOf(\'name\') >= 0 && regex.test(tool.name)) {',
-+    "  if (searchFields.indexOf('name') >= 0 && regex.test(tool.name)) {",
-     '    bestScore = 0.95;',
--    '    matchedField = \'name\';',
-+    "    matchedField = 'name';",
-     '    snippet = tool.name;',
-     '  }',
-     '',
-     '  // Search description (medium priority)',
--    '  if (searchFields.indexOf(\'description\') >= 0 && tool.description && regex.test(tool.description)) {',
-+    "  if (searchFields.indexOf('description') >= 0 && tool.description && regex.test(tool.description)) {",
-     '    if (bestScore === 0) {',
-     '      bestScore = 0.75;',
--    '      matchedField = \'description\';',
-+    "      matchedField = 'description';",
-     '      snippet = tool.description.substring(0, 100);',
-     '    }',
-     '  }',
-     '',
-     '  // Search parameter names (lower priority)',
--    '  if (searchFields.indexOf(\'parameters\') >= 0 && tool.parameters && tool.parameters.properties) {',
--    '    var paramNames = Object.keys(tool.parameters.properties).join(\' \');',
-+    "  if (searchFields.indexOf('parameters') >= 0 && tool.parameters && tool.parameters.properties) {",
-+    "    var paramNames = Object.keys(tool.parameters.properties).join(' ');",
-     '    if (regex.test(paramNames)) {',
-     '      if (bestScore === 0) {',
-     '        bestScore = 0.60;',
--    '        matchedField = \'parameters\';',
-+    "        matchedField = 'parameters';",
-     '        snippet = paramNames;',
-     '      }',
-     '    }',
-@@ -1398,11 +1398,11 @@ ${mcpNote}${toolsListSection}
-       const { resolved: matchedServers, unresolved: unknownServers } =
-         hasServerFilter
-           ? resolveServerFilters(
--            serverFilters,
--            registeredServers === undefined
--              ? []
--              : Array.from(registeredServers)
--          )
-+              serverFilters,
-+              registeredServers === undefined
-+                ? []
-+                : Array.from(registeredServers)
-+            )
-           : { resolved: [], unresolved: [] };
- 
-       const activeServers = matchedServers.filter(
 @@ -1687,7 +1687,7 @@ ${mcpNote}${toolsListSection}
          };
  
@@ -423,7 +332,7 @@ index 0000000000000000000000000000000000000000..0e6f8f31823c17726478594d1c886e8e
 +  );
 +});
 diff --git a/src/tools/__tests__/ProgrammaticToolCalling.test.ts b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
-index 3444322e50f4d48ba17fbdfbdc8ca34049f1d4f8..508255f4627927469d42e265a311c5d3c9ea7a7d 100644
+index 3444322e50f4d48ba17fbdfbdc8ca34049f1d4f8..82af1c47414f39c426fade0ad1583234dbf754cd 100644
 --- a/src/tools/__tests__/ProgrammaticToolCalling.test.ts
 +++ b/src/tools/__tests__/ProgrammaticToolCalling.test.ts
 @@ -735,15 +735,13 @@ describe('ProgrammaticToolCalling', () => {
@@ -444,38 +353,7 @@ index 3444322e50f4d48ba17fbdfbdc8ca34049f1d4f8..508255f4627927469d42e265a311c5d3
        });
      });
  
-@@ -1179,7 +1177,8 @@ for member in team:
-     });
- 
-     it.each([{ size: -1 }, { max_files: 70 }, {}])(
--      'ignores malformed truncation reasons %j in programmatic responses', (reasons) => {
-+      'ignores malformed truncation reasons %j in programmatic responses',
-+      (reasons) => {
-         const [output, artifact] = formatCompletedResponse({
-           status: 'completed',
-           stdout: 'done\n',
-@@ -1194,7 +1193,8 @@ for member in team:
- 
-         expect(output).not.toContain('omitted from delivery');
-         expect(artifact.artifact_truncation).toBeUndefined();
--      });
-+      }
-+    );
- 
-     it.each([1, 70])(
-       'preserves other response metadata when reason count is %i',
-@@ -1228,7 +1228,9 @@ for member in team:
-         expect(output).toContain('stderr:\ndiagnostic');
-         expect(output).toContain('Artifact delivery warning:');
-         expect(output).toContain('Generated files:');
--        expect(output.includes('omitted from delivery')).toBe(reasonCount === 1);
-+        expect(output.includes('omitted from delivery')).toBe(
-+          reasonCount === 1
-+        );
-         expect(artifact).toEqual({
-           session_id: response.session_id,
-           runtime_session_id: response.runtime_session_id,
-@@ -1243,24 +1245,33 @@ for member in team:
+@@ -1243,24 +1241,33 @@ for member in team:
        }
      );
  
@@ -1085,24 +963,6 @@ index 0000000000000000000000000000000000000000..1305b12f14c6d3080f16f702f753c2ed
 +    ).toBe(args);
 +  });
 +});
-diff --git a/src/tools/__tests__/localToolSelection.test.ts b/src/tools/__tests__/localToolSelection.test.ts
-index 657d5db21e8453aff85cbd61b55f79ba5099cf8b..2a4c0d5d99b6af02ac64a16d90c3309234b17ce6 100644
---- a/src/tools/__tests__/localToolSelection.test.ts
-+++ b/src/tools/__tests__/localToolSelection.test.ts
-@@ -158,7 +158,12 @@ describe('local coding tool selection', () => {
-     };
-     const bedrockBash = { toolSpec: { name: Constants.BASH_TOOL } };
-     const filtered = filterToolsByLocalAllowlist(
--      [openAiBash, openAiSearch, google, bedrockBash] as unknown as t.GraphTools,
-+      [
-+        openAiBash,
-+        openAiSearch,
-+        google,
-+        bedrockBash,
-+      ] as unknown as t.GraphTools,
-       toolExecution
-     ) as unknown as Array<Record<string, unknown>>;
-     expect(filtered).toEqual([
 diff --git a/src/tools/__tests__/programmaticContinuation.test.ts b/src/tools/__tests__/programmaticContinuation.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..09280c12c130990635925c83155be57d95475dd9
@@ -1645,7 +1505,7 @@ index 0000000000000000000000000000000000000000..eb69d2cd47afe3b9382ee44fad87c755
 +  });
 +});
 diff --git a/src/tools/intentArg.ts b/src/tools/intentArg.ts
-index 352de620bec041542a2b705da05226d334c55a5e..727c65e2158eae2ab468c980b9b37049df488cdf 100644
+index 352de620bec041542a2b705da05226d334c55a5e..682c68c4b3775ade117129ecfb74060fcdd1746a 100644
 --- a/src/tools/intentArg.ts
 +++ b/src/tools/intentArg.ts
 @@ -19,6 +19,7 @@
@@ -1656,38 +1516,7 @@ index 352de620bec041542a2b705da05226d334c55a5e..727c65e2158eae2ab468c980b9b37049
  import type { JsonSchemaType, OutcomePatch } from '@/types';
  
  /** Argument carrying the model-authored label for a tool call. */
-@@ -112,9 +113,15 @@ export type IntentStrippableSchema = Omit<JsonSchemaType, 'required'> & {
-  * invalid JSON Schema and gets rejected by the provider instead of quietly
-  * opting out.
-  */
--export function withoutIntent(parameters?: IntentStrippableSchema): JsonSchemaType | undefined {
-+export function withoutIntent(
-+  parameters?: IntentStrippableSchema
-+): JsonSchemaType | undefined {
-   const props = parameters?.properties;
--  if (parameters == null || props == null || !isIntentLabelProperty(props[INTENT_ARG])) {
-+  if (
-+    parameters == null ||
-+    props == null ||
-+    !isIntentLabelProperty(props[INTENT_ARG])
-+  ) {
-     return parameters as JsonSchemaType | undefined;
-   }
-   const { [INTENT_ARG]: _omit, ...rest } = props;
-@@ -163,7 +170,11 @@ function coerceArgsObject(args: unknown): Record<string, unknown> | undefined {
-   if (typeof args === 'string' && args.trim().startsWith('{')) {
-     try {
-       const parsed = JSON.parse(args) as unknown;
--      if (parsed != null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-+      if (
-+        parsed != null &&
-+        typeof parsed === 'object' &&
-+        !Array.isArray(parsed)
-+      ) {
-         return parsed as Record<string, unknown>;
-       }
-     } catch {
-@@ -200,6 +211,200 @@ export function stripIntent(args: unknown): unknown {
+@@ -200,6 +201,200 @@ export function stripIntent(args: unknown): unknown {
    return rest;
  }
  
@@ -1888,94 +1717,6 @@ index 352de620bec041542a2b705da05226d334c55a5e..727c65e2158eae2ab468c980b9b37049
  /**
   * Resolves the settled label for a call from its model-authored `intent` and
   * the tool's result fields, in precedence order:
-@@ -226,7 +431,7 @@ export function stripIntent(args: unknown): unknown {
-  */
- export function applyOutcome(
-   intent: string | undefined,
--  result?: { outcome?: string; outcome_patch?: OutcomePatch },
-+  result?: { outcome?: string; outcome_patch?: OutcomePatch }
- ): string | undefined {
-   const outcome = result?.outcome;
-   if (typeof outcome === 'string' && outcome.trim() !== '') {
-@@ -283,9 +488,12 @@ function boundOutcomeLabel(label: string | undefined): string | undefined {
- export function resolveToolOutcome(
-   args: unknown,
-   fields?: { outcome?: string; outcome_patch?: OutcomePatch } | null,
--  options?: { isError?: boolean },
-+  options?: { isError?: boolean }
- ): string | undefined {
--  if (fields == null || (fields.outcome == null && fields.outcome_patch == null)) {
-+  if (
-+    fields == null ||
-+    (fields.outcome == null && fields.outcome_patch == null)
-+  ) {
-     return undefined;
-   }
-   if (options?.isError !== true) {
-@@ -332,7 +540,7 @@ export function outcomeFieldsFromResult(result: {
-  * when neither field is usable.
-  */
- export function readOutcomeFields(
--  source: unknown,
-+  source: unknown
- ): { outcome?: string; outcome_patch?: OutcomePatch } | undefined {
-   if (source == null || typeof source !== 'object' || Array.isArray(source)) {
-     return undefined;
-@@ -344,7 +552,11 @@ export function readOutcomeFields(
-       : undefined;
-   let outcome_patch: OutcomePatch | undefined;
-   const rawPatch = record.outcome_patch;
--  if (rawPatch != null && typeof rawPatch === 'object' && !Array.isArray(rawPatch)) {
-+  if (
-+    rawPatch != null &&
-+    typeof rawPatch === 'object' &&
-+    !Array.isArray(rawPatch)
-+  ) {
-     const patch = rawPatch as Record<string, unknown>;
-     if (typeof patch.from === 'string' && typeof patch.to === 'string') {
-       outcome_patch = { from: patch.from, to: patch.to };
-diff --git a/src/tools/local/resolveLocalExecutionTools.ts b/src/tools/local/resolveLocalExecutionTools.ts
-index 596ed7a1a6270cc27c1854ff75151fe88185124b..dd3b525ee661df6116389d94e9001afedf8c61e5 100644
---- a/src/tools/local/resolveLocalExecutionTools.ts
-+++ b/src/tools/local/resolveLocalExecutionTools.ts
-@@ -244,16 +244,16 @@ function createLocalExecutionTool(
-   config: t.LocalExecutionConfig
- ): t.GenericTool | undefined {
-   switch (name) {
--  case Constants.EXECUTE_CODE:
--    return createLocalCodeExecutionTool(config);
--  case Constants.BASH_TOOL:
--    return createLocalBashExecutionTool({ config });
--  case Constants.PROGRAMMATIC_TOOL_CALLING:
--    return createLocalProgrammaticToolCallingTool(config);
--  case Constants.BASH_PROGRAMMATIC_TOOL_CALLING:
--    return createLocalBashProgrammaticToolCallingTool(config);
--  default:
--    return undefined;
-+    case Constants.EXECUTE_CODE:
-+      return createLocalCodeExecutionTool(config);
-+    case Constants.BASH_TOOL:
-+      return createLocalBashExecutionTool({ config });
-+    case Constants.PROGRAMMATIC_TOOL_CALLING:
-+      return createLocalProgrammaticToolCallingTool(config);
-+    case Constants.BASH_PROGRAMMATIC_TOOL_CALLING:
-+      return createLocalBashProgrammaticToolCallingTool(config);
-+    default:
-+      return undefined;
-   }
- }
- 
-@@ -419,8 +419,8 @@ export function resolveLocalToolRegistry(args: {
-   const registry = new Map(args.toolRegistry ?? []);
-   const selectedNames = shouldUseCloudflareSandboxExecution(args.toolExecution)
-     ? getSelectedCloudflareCodingToolNames(
--      getCloudflareConfig(args.toolExecution)
--    )
-+        getCloudflareConfig(args.toolExecution)
-+      )
-     : undefined;
-   const localSelected =
-     selectedNames == null
 diff --git a/src/tools/response.ts b/src/tools/response.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..7d200934a51ba85c2c8f33936dab07149c1b44e7

@@ -78,187 +78,22 @@ index 6887447d1d94b369343fa07123b4a464d3f3f5d8..36a6e8f4fb6f3aa08e17c705ac5b3d60
  ### Import Order
  
 diff --git a/eslint.config.mjs b/eslint.config.mjs
-index 8dd97e2d13a1a9bb2a58dc89ad47707d16bd23ea..13a514790d93e59b21e48895098a9fc4d574ea71 100644
+index 8dd97e2d13a1a9bb2a58dc89ad47707d16bd23ea..82bc174de04690bd0fe41082e6cadb5eca736908 100644
 --- a/eslint.config.mjs
 +++ b/eslint.config.mjs
-@@ -1,95 +1,107 @@
--import { defineConfig, globalIgnores } from "eslint/config";
--import typescriptEslint from "@typescript-eslint/eslint-plugin";
--import importX from "eslint-plugin-import-x";
--import globals from "globals";
--import tsParser from "@typescript-eslint/parser";
--import js from "@eslint/js";
-+import { defineConfig, globalIgnores } from 'eslint/config';
-+import typescriptEslint from '@typescript-eslint/eslint-plugin';
-+import importX from 'eslint-plugin-import-x';
-+import globals from 'globals';
-+import tsParser from '@typescript-eslint/parser';
-+import js from '@eslint/js';
- 
--export default defineConfig([globalIgnores([
--    "dist/**/*",
--    "config/**/*",
--    "routes/**/*",
--    "**/*.js",
--    "**/*.mjs",
--    "src/proto/",
--    "src/scripts/",
--    "types/**/*",
--    "./script_docs.ts",
--    "**/*.spec.ts",
--]), {
-+export default defineConfig([
-+  globalIgnores([
-+    'dist/**/*',
-+    'config/**/*',
-+    'routes/**/*',
-+    '**/*.js',
-+    '**/*.mjs',
-+    'src/proto/',
-+    'src/scripts/',
-+    'types/**/*',
-+    './script_docs.ts',
-+    '**/*.spec.ts',
-+  ]),
-+  {
-     extends: [
--        js.configs.recommended,
--        ...typescriptEslint.configs["flat/recommended"],
--        importX.flatConfigs.errors,
--        importX.flatConfigs.warnings,
--        importX.flatConfigs.typescript,
-+      js.configs.recommended,
-+      ...typescriptEslint.configs['flat/recommended'],
-+      importX.flatConfigs.errors,
-+      importX.flatConfigs.warnings,
-+      importX.flatConfigs.typescript,
-     ],
- 
-     languageOptions: {
--        globals: {
--            ...globals.node,
--        },
-+      globals: {
-+        ...globals.node,
-+      },
- 
--        parser: tsParser,
--        ecmaVersion: 2021,
--        sourceType: "module",
-+      parser: tsParser,
-+      ecmaVersion: 2021,
-+      sourceType: 'module',
- 
--        parserOptions: {
--            project: ["./tsconfig.json", "./scripts/tsconfig.json"],
--        },
-+      parserOptions: {
-+        project: ['./tsconfig.json', './scripts/tsconfig.json'],
-+      },
-     },
- 
-     settings: {
--        "import-x/resolver": {
--            typescript: {
--                alwaysTryTypes: true,
--                project: "./tsconfig.json",
--            },
-+      'import-x/resolver': {
-+        typescript: {
-+          alwaysTryTypes: true,
-+          project: './tsconfig.json',
-         },
-+      },
-     },
+@@ -50,9 +50,10 @@ export default defineConfig([globalIgnores([
  
      rules: {
--        "no-trailing-spaces": "error",
+         "no-trailing-spaces": "error",
 -        indent: ["error", 2],
--        "linebreak-style": ["error", "unix"],
++        // Prettier owns indentation; the core rule also misreads TypeScript nodes.
++        indent: "off",
+         "linebreak-style": ["error", "unix"],
 -        quotes: ["error", "single"],
--        semi: ["error", "always"],
-+      'no-trailing-spaces': 'error',
-+      // Prettier owns indentation; the core rule also misreads TypeScript nodes.
-+      indent: 'off',
-+      'linebreak-style': ['error', 'unix'],
-+      quotes: ['error', 'single', { avoidEscape: true }],
-+      semi: ['error', 'always'],
++        quotes: ["error", "single", { avoidEscape: true }],
+         semi: ["error", "always"],
  
--        "no-multiple-empty-lines": ["error", {
--            max: 1,
--            maxEOF: 0,
--        }],
-+      'no-multiple-empty-lines': [
-+        'error',
-+        {
-+          max: 1,
-+          maxEOF: 0,
-+        },
-+      ],
- 
--        "no-console": "warn",
--        "prefer-const": "error",
-+      'no-console': 'warn',
-+      'prefer-const': 'error',
- 
--        "@typescript-eslint/no-unused-vars": ["error", {
--            argsIgnorePattern: "^_",
--            varsIgnorePattern: "^_",
--            caughtErrorsIgnorePattern: "^_",
--            destructuredArrayIgnorePattern: "^_"
--        }],
-+      '@typescript-eslint/no-unused-vars': [
-+        'error',
-+        {
-+          argsIgnorePattern: '^_',
-+          varsIgnorePattern: '^_',
-+          caughtErrorsIgnorePattern: '^_',
-+          destructuredArrayIgnorePattern: '^_',
-+        },
-+      ],
- 
--        "@typescript-eslint/consistent-type-assertions": "error",
--        "@typescript-eslint/explicit-function-return-type": "error",
--        "@typescript-eslint/no-explicit-any": "error",
--        "no-nested-ternary": "error",
--        "@typescript-eslint/no-unnecessary-condition": "warn",
--        "@typescript-eslint/strict-boolean-expressions": "warn",
--        "no-useless-assignment": "warn",
--        "preserve-caught-error": "warn",
-+      '@typescript-eslint/consistent-type-assertions': 'error',
-+      '@typescript-eslint/explicit-function-return-type': 'error',
-+      '@typescript-eslint/no-explicit-any': 'error',
-+      'no-nested-ternary': 'error',
-+      '@typescript-eslint/no-unnecessary-condition': 'warn',
-+      '@typescript-eslint/strict-boolean-expressions': 'warn',
-+      'no-useless-assignment': 'warn',
-+      'preserve-caught-error': 'warn',
-     },
--}, {
--    files: ["src/stream.ts", "src/utils/logging.ts", "scripts/**/*.ts"],
-+  },
-+  {
-+    files: ['src/stream.ts', 'src/utils/logging.ts', 'scripts/**/*.ts'],
- 
-     rules: {
--        "no-console": "off",
-+      'no-console': 'off',
-     },
--}, {
--    files: ["**/*.test.ts", "**/*.spec.ts", "**/__tests__/**/*.ts"],
-+  },
-+  {
-+    files: ['**/*.test.ts', '**/*.spec.ts', '**/__tests__/**/*.ts'],
- 
-     rules: {
--        "@typescript-eslint/no-require-imports": "off",
--        "@typescript-eslint/explicit-function-return-type": "off",
-+      '@typescript-eslint/no-require-imports': 'off',
-+      '@typescript-eslint/explicit-function-return-type': 'off',
-     },
--}]);
-+  },
-+]);
+         "no-multiple-empty-lines": ["error", {
 diff --git a/src/decisions/decisions.test.ts b/src/decisions/decisions.test.ts
 index e39e6fa0b5fecbaa37d269cca0d734f8a2729314..98afb95ab5ed8ea179370545016517fa6bbbebc4 100644
 --- a/src/decisions/decisions.test.ts
@@ -345,51 +180,6 @@ index c74a4cac799d78ee57eadf33ceef2fd174cd637e..e148671513c5411806ff925ecd0c4be0
        ],
      });
    const fields = ['tool_calls', 'invalid_tool_calls'] as const;
-diff --git a/src/langfuse.ts b/src/langfuse.ts
-index cc7dd40fc7fd42df8fac44e0f257bb81aa05474c..ce23683dbee6e8a9fba0923f4c49a6b736853fe1 100644
---- a/src/langfuse.ts
-+++ b/src/langfuse.ts
-@@ -445,10 +445,10 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
-       ...handlerParams,
-       ...(inheritTraceIdentity === true
-         ? {
--          userId: undefined,
--          sessionId: undefined,
--          traceMetadata: undefined,
--        }
-+            userId: undefined,
-+            sessionId: undefined,
-+            traceMetadata: undefined,
-+          }
-         : {}),
-     });
-     this.langfuse = langfuse;
-@@ -587,9 +587,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
-       : currentContext;
-     const activeContext = isDetachedRun
-       ? detachForeignAmbientSpan(
--        parentedContext,
--        resolveLangfuseDestinationKey(langfuse)
--      )
-+          parentedContext,
-+          resolveLangfuseDestinationKey(langfuse)
-+        )
-       : parentedContext;
-     const scoped = (): T =>
-       withLangfuseRuntimeScope(
-@@ -650,9 +650,9 @@ class ScopedLangfuseCallbackHandler extends CallbackHandler {
-     return otelContext.with(cleanContext, () =>
-       hasIdentity
-         ? propagateAttributes(
--          { userId, sessionId, tags, metadata, traceName },
--          scoped
--        )
-+            { userId, sessionId, tags, metadata, traceName },
-+            scoped
-+          )
-         : scoped()
-     );
-   }
 diff --git a/src/prompts/activityLabel.ts b/src/prompts/activityLabel.ts
 index a55e39ba1cab1ac5453bbefb659072836091e8ef..cff2ad05ab1e702ffb239f2988d955f197129f8d 100644
 --- a/src/prompts/activityLabel.ts
@@ -412,23 +202,6 @@ index a55e39ba1cab1ac5453bbefb659072836091e8ef..cff2ad05ab1e702ffb239f2988d955f1
    if (!hasDescribableEvidence) {
      return '';
    }
-diff --git a/src/specs/langfuse-callbacks.test.ts b/src/specs/langfuse-callbacks.test.ts
-index 8c289b0cf4b6a58ec337a53fe88d55d22697027b..62c3d99bc3bd881acfcb0335035d6d0381441f7c 100644
---- a/src/specs/langfuse-callbacks.test.ts
-+++ b/src/specs/langfuse-callbacks.test.ts
-@@ -1636,9 +1636,9 @@ describe('Langfuse callback composition', () => {
-         ...(writes != null
-           ? { input_cache_creation: writes }
-           : {
--            input_cache_creation_30m: halfHour,
--            input_cache_creation_12h: twelveHour,
--          }),
-+              input_cache_creation_30m: halfHour,
-+              input_cache_creation_12h: twelveHour,
-+            }),
-       });
-       expect(output.generations[0][0]).toBe(generation);
-       expect(message.content).toBe('hello');
 diff --git a/src/specs/langfuse-privacy-runs.test.ts b/src/specs/langfuse-privacy-runs.test.ts
 index 5bbd2c05cc39288873b8b6ee864dcd9bf0e3ad8a..80e63e4eeb675728c39cc47683ce809b5a47d9ac 100644
 --- a/src/specs/langfuse-privacy-runs.test.ts
@@ -443,27 +216,6 @@ index 5bbd2c05cc39288873b8b6ee864dcd9bf0e3ad8a..80e63e4eeb675728c39cc47683ce809b
            summarizationEnabled: true,
            summarizationConfig: {
              prompt: CANARY.summaryPrompt,
-diff --git a/src/specs/langfuse-routing.integration.test.ts b/src/specs/langfuse-routing.integration.test.ts
-index 76319303390754f72c291b0a101ccdf95180cbd9..734fb9a9368ddb61bc5524ad8c2e8d6f21a20d82 100644
---- a/src/specs/langfuse-routing.integration.test.ts
-+++ b/src/specs/langfuse-routing.integration.test.ts
-@@ -1596,11 +1596,11 @@ describe('Langfuse per-run routing integration', () => {
-         async (input): Promise<StopHookOutput> =>
-           input.continuationCount === 0
-             ? {
--              decision: 'block',
--              injectedMessages: [
--                { role: 'user', content: 'late steer', source: 'steer' },
--              ],
--            }
-+                decision: 'block',
-+                injectedMessages: [
-+                  { role: 'user', content: 'late steer', source: 'steer' },
-+                ],
-+              }
-             : { decision: 'continue' },
-       ],
-     });
 diff --git a/src/tools/__tests__/ProgrammaticPlainExecution.test.ts b/src/tools/__tests__/ProgrammaticPlainExecution.test.ts
 index b44d69d747feb97d15e664984ca1656ef77078c2..a37e8753e83005846c61d21e61bcbaaffa9e021b 100644
 --- a/src/tools/__tests__/ProgrammaticPlainExecution.test.ts

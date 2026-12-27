@@ -1,5 +1,5 @@
 diff --git a/src/graphs/Graph.ts b/src/graphs/Graph.ts
-index d12479957562c2403a4265bd82f480414054d33b..c6449c4530a85b7e38ed56e8b0764ecc509ea256 100644
+index 8087ab75afb6cb6f49d552f1bed145a54e0c0d84..2479c747124a1b5699e706b0bfbb45a4b99c9797 100644
 --- a/src/graphs/Graph.ts
 +++ b/src/graphs/Graph.ts
 @@ -6,6 +6,7 @@ import { ToolNode } from '@langchain/langgraph/prebuilt';
@@ -296,7 +296,7 @@ index cfe1cb29b8e5f201cbc0cbf92f253a8c4ba8df08..269ed00c71aec0b933111095a346fee2
      const artifactPayload = new HumanMessage({
        content: toLangChainContent(aggregate.blocks),
 diff --git a/src/run.ts b/src/run.ts
-index f71b6563881df4e899ec1cead22e3c108b4b7b5e..c926cd0660d69201c709cc386feebaa2bbbb578d 100644
+index 5ef4457c6a0249490126ca6ac6676360da017f97..460390a91521dea0291ac780f0d1c31c3ac89069 100644
 --- a/src/run.ts
 +++ b/src/run.ts
 @@ -41,6 +41,7 @@ import {
@@ -445,7 +445,7 @@ index f71b6563881df4e899ec1cead22e3c108b4b7b5e..c926cd0660d69201c709cc386feebaa2
         * Preserve session-scoped hooks when the run paused on a HITL
         * interrupt — the very next call will be `Run.resume()`, which
 diff --git a/src/stream.ts b/src/stream.ts
-index 8d60316c8f9f73f7d4fd5c4b7b52e123eb9f6847..d4e631c887f4533652baffb20e9760c0796d5059 100644
+index 28ad5a8c12aa0fa622a425c291121abd10f26d1b..d9ef5f6be903f5c74d115b1ce02b5ac8920da9ec 100644
 --- a/src/stream.ts
 +++ b/src/stream.ts
 @@ -67,6 +67,7 @@ import { resolveEffectiveToolDefinition } from '@/tools/CallerCapabilities';
@@ -490,7 +490,7 @@ index 8d60316c8f9f73f7d4fd5c4b7b52e123eb9f6847..d4e631c887f4533652baffb20e9760c0
          observedAt,
        });
 diff --git a/src/tools/ToolNode.ts b/src/tools/ToolNode.ts
-index 241bf7dcdd366b95ce3eb3da39d11f4239ce1943..b9fc7bdb0f98d9c5f9f42e1da75bafcca58ad883 100644
+index 6226687cfa6d33fa81dd9ffd0052b6e99fe430fb..574e6aaabbfc586cf24c8b73071fa8f8e398b7d6 100644
 --- a/src/tools/ToolNode.ts
 +++ b/src/tools/ToolNode.ts
 @@ -2,6 +2,7 @@ import { v4 } from 'uuid';

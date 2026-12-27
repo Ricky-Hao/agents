@@ -85,11 +85,48 @@
       ]
     },
     {
-      "id": "checkpoint-replay",
+      "id": "provider-compatibility",
       "status": "keep",
-      "summary": "检查点、审批、子代理和工具批次重放",
+      "summary": "模型供应商流适配、提示缓存、token 用量和代理兼容性",
       "depends_on": [],
       "jest": [
+        "src/agents/__tests__/AgentContext.overflow.test.ts",
+        "src/llm/bedrock/openaiStream.test.ts",
+        "src/llm/bedrock/utils/harmony.test.ts",
+        "src/llm/invoke.accounting.test.ts",
+        "src/llm/invoke.test.ts",
+        "src/messages/cache.tail.test.ts",
+        "src/utils/proxy.test.ts"
+      ]
+    },
+    {
+      "id": "local-tool-result-caps",
+      "status": "keep",
+      "summary": "本地 grep 长路径截断保留 skipped: 标识及输出上限回归",
+      "depends_on": [],
+      "jest": [
+        "src/tools/__tests__/CloudflareSandboxExecution.test.ts",
+        "src/tools/__tests__/localToolResultCaps.test.ts"
+      ]
+    },
+    {
+      "id": "sdk-validation",
+      "status": "local",
+      "summary": "开发规则、lint、Langfuse、HTTP 超时及上游审批、子图和工具重放回归",
+      "depends_on": [],
+      "commands": [
+        ["npm", "run", "typecheck"],
+        ["npm", "run", "test:typecheck"],
+        ["npm", "run", "test:circular-deps"],
+        ["npm", "run", "check:circular-deps"]
+      ],
+      "jest": [
+        "src/decisions/decisions.test.ts",
+        "src/specs/langfuse-callbacks.test.ts",
+        "src/specs/langfuse-privacy-runs.test.ts",
+        "src/graphs/acceptedModelResponse.test.ts",
+        "src/tools/__tests__/ProgrammaticPlainExecution.test.ts",
+        "src/specs/langfuse-routing.integration.test.ts",
         "src/graphs/__tests__/Graph.subagentResumeState.test.ts",
         "src/hitl/approvalReview.test.ts",
         "src/specs/graph-subagent-hitl.test.ts",
@@ -105,50 +142,6 @@
         "src/tools/__tests__/hitl.test.ts",
         "src/tools/subagent/__tests__/SubagentExecutor.lazy.test.ts",
         "src/tools/toolBatchReplay.test.ts"
-      ]
-    },
-    {
-      "id": "provider-compatibility",
-      "status": "keep",
-      "summary": "模型供应商流适配、提示缓存、token 用量和代理兼容性",
-      "depends_on": [],
-      "jest": [
-        "src/agents/__tests__/AgentContext.overflow.test.ts",
-        "src/llm/bedrock/openaiStream.test.ts",
-        "src/llm/bedrock/utils/harmony.test.ts",
-        "src/llm/invoke.accounting.test.ts",
-        "src/llm/invoke.test.ts",
-        "src/messages/cache.tail.test.ts"
-      ]
-    },
-    {
-      "id": "local-tool-result-caps",
-      "status": "keep",
-      "summary": "本地工具输出上限、跳过截断的提示和 workspace 执行相关检查",
-      "depends_on": [],
-      "jest": [
-        "src/tools/__tests__/CloudflareSandboxExecution.test.ts",
-        "src/tools/__tests__/localToolResultCaps.test.ts"
-      ]
-    },
-    {
-      "id": "sdk-validation",
-      "status": "local",
-      "summary": "SDK 开发规则、lint、Langfuse 测试及 decisions HTTP 超时测试",
-      "depends_on": [],
-      "commands": [
-        ["npm", "run", "typecheck"],
-        ["npm", "run", "test:typecheck"],
-        ["npm", "run", "test:circular-deps"],
-        ["npm", "run", "check:circular-deps"]
-      ],
-      "jest": [
-        "src/decisions/decisions.test.ts",
-        "src/specs/langfuse-callbacks.test.ts",
-        "src/specs/langfuse-privacy-runs.test.ts",
-        "src/graphs/acceptedModelResponse.test.ts",
-        "src/tools/__tests__/ProgrammaticPlainExecution.test.ts",
-        "src/specs/langfuse-routing.integration.test.ts"
       ]
     },
     {
@@ -172,7 +165,7 @@
       "id": "tool-image-read",
       "status": "feature",
       "summary": "通过同轮根图中的可信工具结果按需投影原图",
-      "depends_on": ["checkpoint-replay"],
+      "depends_on": [],
       "jest": ["src/tools/__tests__/imageRead.test.ts"]
     }
   ]
