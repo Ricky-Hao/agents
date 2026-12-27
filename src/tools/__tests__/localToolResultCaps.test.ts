@@ -153,7 +153,10 @@ describe('toolResultMaxChars', () => {
       join(cwd, 'many.py'),
       Array.from({ length: 200 }, (_, i) => `needle_${i} = ${i}`).join('\n')
     );
-    await writeFile(join(cwd, 'big.txt'), Buffer.alloc(6 * 1024 * 1024, 'a'));
+    await writeFile(
+      join(cwd, `${'long-file-name-'.repeat(8)}.txt`),
+      Buffer.alloc(6 * 1024 * 1024, 'a')
+    );
     const capped = String(
       await createLocalGrepSearchTool({
         cwd,
@@ -163,6 +166,7 @@ describe('toolResultMaxChars', () => {
     );
     expect(capped).toMatch(/more matching lines not shown/);
     expect(capped).toMatch(/skipped/);
+    expect(capped).toMatch(/\nskipped: /);
   });
 
   it('caps fallback grep pattern errors', async () => {

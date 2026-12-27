@@ -1995,43 +1995,102 @@ describe('createSummarizeNode — overflow recovery', () => {
     expect(result.messages).toBeUndefined();
   });
 
-  it('preserves history instead of committing metadata for a configured trigger', async () => {
-    jest.spyOn(providers, 'getChatModelClass').mockReturnValue(
-      class {
-        constructor() {
-          return {
-            invoke: (): never => {
-              throw new Error('upstream unavailable');
-            },
-            stream: (): never => {
-              throw new Error('upstream unavailable');
-            },
-          };
-        }
-      } as never
-    );
-    const agentContext = createAgentContext();
-    const graph = mockGraph(() => {});
-    const node = createSummarizeNode({ agentContext, graph, generateStepId });
+  it.each(['trigger', 'overflow', 'manual'] as const)(
+    'preserves the existing summary and boundary for a %s failure',
+    async (reason) => {
+      jest.spyOn(providers, 'getChatModelClass').mockReturnValue(
+        class {
+          constructor() {
+            return {
+              invoke: (): never => {
+                throw new Error('upstream unavailable');
+              },
+              stream: (): never => {
+                throw new Error('upstream unavailable');
+              },
+            };
+          }
+        } as never
+      );
+      const agentContext = createAgentContext();
+      agentContext.setSummary('Valid existing summary', 10);
+      const graph = mockGraph(() => {});
+      const node = createSummarizeNode({ agentContext, graph, generateStepId });
 
-    const result = await node(
-      {
-        messages: [new HumanMessage('Hello'), new HumanMessage('World')],
-        summarizationRequest: {
-          remainingContextTokens: 0,
-          agentId: 'agent_0',
+      const result = await node(
+        {
+          messages: [new HumanMessage('Hello'), new HumanMessage('World')],
+          summarizationRequest: {
+            remainingContextTokens: 0,
+            agentId: 'agent_0',
+            reason,
+            allowSummarization: true,
+          },
         },
-      },
-      {} as RunnableConfig
-    );
+        {} as RunnableConfig
+      );
 
-    expect(agentContext.hasSummary()).toBe(false);
-    expect(result.messages).toBeUndefined();
-    expect(result.summarizationRequest).toBeUndefined();
-  });
+      expect(agentContext.hasSummary()).toBe(true);
+      expect(agentContext.getSummaryText()).toBe('Valid existing summary');
+      expect(result.messages).toBeUndefined();
+      expect(agentContext.summaryVersion).toBe(1);
+    }
+  );
 });
 
 describe('createSummarizeNode — empty summarizer output', () => {
+  it('preserves a tool-heavy intra-turn history and its previous checkpoint on failure', async () => {
+    const invoke = jest.fn().mockRejectedValue(new Error('prompt is too long'));
+    jest.spyOn(providers, 'getChatModelClass').mockReturnValue(
+      class {
+        constructor() {
+          return { invoke };
+        }
+      } as never
+    );
+    const agentContext = createAgentContext({
+      summarizationConfig: { retainRecent: { turns: 2, tokens: 100 } },
+      tokenCounter: () => 100,
+    });
+    agentContext.setSummary('Existing checkpoint', 10);
+    const messages = [
+      new HumanMessage('Task'),
+      new AIMessage({
+        content: '',
+        tool_calls: [{ id: 'one', name: 'lookup', args: {} }],
+      }),
+      new ToolMessage({ content: 'First result', tool_call_id: 'one' }),
+      new AIMessage({
+        content: '',
+        tool_calls: [{ id: 'two', name: 'lookup', args: {} }],
+      }),
+      new ToolMessage({ content: 'Second result', tool_call_id: 'two' }),
+      new AIMessage('Continuing'),
+    ];
+    const node = createSummarizeNode({
+      agentContext,
+      graph: mockGraph(),
+      generateStepId,
+    });
+    const result = await node(
+      {
+        messages,
+        summarizationRequest: {
+          remainingContextTokens: 0,
+          agentId: 'agent_0',
+          reason: 'trigger',
+        },
+      },
+      {}
+    );
+    // The bounded-input recovery retries once before the protected head no longer fits.
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(result.messages).toBeUndefined();
+    expect(agentContext.getSummaryText()).toBe('Existing checkpoint');
+    expect(agentContext.summaryVersion).toBe(1);
+    expect(result.summarizationRequest).toBeUndefined();
+  });
+
   /** Model whose response carries no text — the shape a reasoning-only
    *  completion produces once `extractResponseText` drops thinking blocks. */
   function mockReasoningOnlyModel(): { invoke: jest.Mock } {

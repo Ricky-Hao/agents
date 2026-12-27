@@ -142,6 +142,7 @@ export interface PrepareProviderRequestParams {
   config?: RunnableConfig;
   maxToolResultChars?: number;
   measure?: (messages: BaseMessage[]) => ProviderPayloadMeasurement;
+  projectResponsesImages?: (messages: BaseMessage[]) => BaseMessage[];
   toolHistory?: ToolHistoryPreparation;
   /** `false` replaces images with a text marker for a model without image input. */
   vision?: boolean;
@@ -791,6 +792,7 @@ export function prepareProviderRequest({
   config,
   maxToolResultChars,
   measure,
+  projectResponsesImages,
   toolHistory = createToolHistoryPreparation(),
   vision,
   useLegacyContent,
@@ -842,14 +844,18 @@ export function prepareProviderRequest({
   const preparedMessages = providerRequiresStrictAlternation(provider)
     ? coalesceAdjacentUserTurns(cued)
     : cued;
+  const finalMessages =
+    projectionMode === 'openai-responses'
+      ? projectResponsesImages?.(preparedMessages) ?? preparedMessages
+      : preparedMessages;
 
   const request: PreparedProviderRequestData = {
     model,
     modelId,
     provider,
     projectionMode,
-    messages: preparedMessages,
-    measurement: measure?.(preparedMessages),
+    messages: finalMessages,
+    measurement: measure?.(finalMessages),
   };
   Object.defineProperty(request, preparedProviderRequestBrand, {
     value: true,

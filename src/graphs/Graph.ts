@@ -6,6 +6,7 @@ import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { ContextOverflowError } from '@langchain/core/errors';
 import { Runnable, RunnableConfig } from '@langchain/core/runnables';
 import {
+  AIMessage,
   ToolMessage,
   HumanMessage,
   AIMessageChunk,
@@ -21,7 +22,6 @@ import {
 import type {
   UsageMetadata,
   BaseMessage,
-  AIMessage,
   MessageContent,
 } from '@langchain/core/messages';
 import type { BaseChannel, OverwriteValue } from '@langchain/langgraph';
@@ -49,6 +49,8 @@ import type {
   FormattingOverflow,
 } from '@/llm/contextOverflowRecovery';
 import type { GoogleGroundingMetadata } from '@/tools/search/types';
+import type { ToolImageRead } from '@/tools/imageRead';
+import type { ArtifactProjection } from '@/messages/core';
 import type { FallbackErrorContext } from '@/llm/invoke';
 import type { HandoffRouting } from './handoff';
 import type { HookRegistry } from '@/hooks';
@@ -1432,6 +1434,7 @@ type CheckpointedCompaction = {
 export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
   readonly runName: string = STANDARD_GRAPH_RUN_NAME;
   overrideModel?: t.ChatModel;
+  imageRead?: ToolImageRead;
   private subagentModelOverride?: t.ChatModel;
   /** Models that agents supplied themselves, one per agent of this graph. */
   private suppliedModels = new WeakMap<AgentContext, t.ChatModelInstance>();
@@ -3350,6 +3353,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
         errorHandler: (data, metadata): Promise<boolean> =>
           StandardGraph.handleToolCallErrorStatic(this, data, metadata),
       });
+      node.imageRead = this.imageRead;
       this.registerCompiledToolNode(node);
       if (agentContext != null) {
         this.subagentToolNodes.set(agentContext.agentId, node);
@@ -4408,11 +4412,22 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
         return best;
       };
 
+      const imageRead = this.overrideModel == null ? this.imageRead : undefined;
+      const artifactProjection: ArtifactProjection | undefined =
+        imageRead == null
+          ? undefined
+          : { remainingChars: maxProviderToolResultChars, imagePositions: new Map() };
+      const discardArtifactBudget = (): void => {
+        if (artifactProjection == null) return;
+        artifactProjection.imagePositions.clear();
+        artifactProjection.remainingChars = maxProviderToolResultChars;
+      };
       const projectServingArtifacts = (
         candidate: BaseMessage[],
         provider: t.ProviderName,
         clientOptions: t.ClientOptions | undefined,
-        maxChars: number
+        maxChars: number,
+        projection?: ArtifactProjection
       ): BaseMessage[] => {
         if (!(candidate[candidate.length - 1] instanceof ToolMessage)) {
           return candidate;
@@ -4429,7 +4444,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
         ) {
           return trackProviderMessageOrigins(
             candidate,
-            projectArtifactPayload(candidate, maxChars)
+            projectArtifactPayload(candidate, maxChars, projection)
           );
         }
         return candidate;
@@ -4487,7 +4502,8 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
           finalMessages,
           agentContext.provider,
           agentContext.clientOptions,
-          maxProviderToolResultChars
+          maxProviderToolResultChars,
+          artifactProjection
         );
 
         if (artifactCandidate !== finalMessages) {
@@ -4496,6 +4512,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
             artifactBaseMessages = finalMessages;
             finalMessages = artifactCandidate;
           } else {
+            discardArtifactBudget();
             emitAgentLog(
               config,
               'warn',
@@ -4517,6 +4534,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
       let finalProjection = measureProviderPayload(finalMessages);
       if (artifactBaseMessages != null) {
         if (!finalProjection.fits) {
+          discardArtifactBudget();
           finalMessages = projectProviderReferences(
             applyProviderMessageTransforms(artifactBaseMessages)
           );
@@ -4690,6 +4708,13 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
       );
 
       const beforeFinalProviderProjection = finalMessages;
+      let exposedImages: ReturnType<ToolImageRead['project']>['exposed'] = [];
+      const measurePreparedMessages = (
+        prepared: BaseMessage[]
+      ): ReturnType<typeof measureProviderPayload> =>
+        measureProviderPayload(
+          trackProviderMessageOrigins(beforeFinalProviderProjection, prepared)
+        );
       const preparedRequest = prepareProviderRequest({
         model: (this.overrideModel ?? model) as t.ChatModel,
         messages: beforeFinalProviderProjection,
@@ -4700,13 +4725,20 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
         toolHistory,
         vision: agentContext.vision,
         useLegacyContent: agentContext.useLegacyContent,
-        measure: (preparedMessages) =>
-          measureProviderPayload(
-            trackProviderMessageOrigins(
-              beforeFinalProviderProjection,
-              preparedMessages
-            )
-          ),
+        projectResponsesImages:
+          imageRead != null && artifactProjection != null
+            ? (prepared): BaseMessage[] => {
+                const projection = imageRead.project(
+                  messages,
+                  prepared,
+                  artifactProjection,
+                  (candidate) => measurePreparedMessages(candidate).fits
+                );
+                exposedImages = projection.exposed;
+                return projection.messages;
+              }
+            : undefined,
+        measure: measurePreparedMessages,
       });
       finalMessages = preparedRequest.messages;
 
@@ -4949,6 +4981,7 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
               invokeConfig
             )
         );
+        imageRead?.confirm(exposedImages);
       } catch (primaryError) {
         clearCurrentDeltaStepMarkers({
           graph: this,
@@ -5436,6 +5469,12 @@ export class StandardGraph extends Graph<t.BaseGraphState, t.GraphNode> {
        * handled everything — both paths become no-ops.
        */
       const responseMessage = result.messages?.[0];
+      if (
+        this.imageRead?.checkpointed === true &&
+        responseMessage instanceof AIMessage
+      ) {
+        this.imageRead.captureReadCalls(responseMessage);
+      }
       /**
        * Provenance for the handoff-cue gate: recorded at the node, where the
        * produced turn is unambiguous. The public ChatModel contract does not

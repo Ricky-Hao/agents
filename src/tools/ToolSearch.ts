@@ -1687,7 +1687,7 @@ ${mcpNote}${toolsListSection}
         };
 
         const proxyAgent = resolveFetchProxyAgent(EXEC_ENDPOINT);
-        if (proxyAgent) {
+        if (proxyAgent !== undefined) {
           fetchOptions.agent = proxyAgent;
         }
 

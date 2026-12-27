@@ -457,7 +457,9 @@ describe('compaction request windows', () => {
 
   it('replaces partial output from an overloaded attempt when the retry streams', async () => {
     jest.useFakeTimers();
-    const { node, model, emitted, graph } = harness();
+    const { node, model, emitted, graph } = harness({
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
+    });
     model.failure = (_sent, attempt) =>
       attempt === 1
         ? new Error(
@@ -767,6 +769,7 @@ describe('compaction request windows', () => {
     failed.failure = () => new Error('Fallback failed');
     const { node, emitted } = harness({
       model: primary,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
       clientOptions: {
         fallbacks: [
           { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -842,6 +845,7 @@ describe('compaction request windows', () => {
     failed.failure = () => new Error('Fallback failed');
     const { node, emitted, agentContext } = harness({
       model: primary,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
       clientOptions: {
         fallbacks: [
           { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -2762,9 +2766,13 @@ describe('compaction request windows', () => {
     }
   );
 
-  it.each(['failure', 'empty'] as const)(
-    'withdraws all fallback deltas after %s',
-    async (outcome) => {
+  it.each([
+    { outcome: 'failure', streamDeltas: true },
+    { outcome: 'empty', streamDeltas: true },
+    { outcome: 'failure', streamDeltas: undefined },
+  ])(
+    'clears fallback deltas after $outcome with streamDeltas=$streamDeltas',
+    async ({ outcome, streamDeltas }) => {
       const primary = new SummaryModel();
       const failed = new SummaryModel();
       primary.failure = () => new Error('Primary failed');
@@ -2774,6 +2782,7 @@ describe('compaction request windows', () => {
       jest.spyOn(empty, 'invoke').mockResolvedValue(new AIMessageChunk(''));
       const { node, emitted, agentContext } = harness({
         model: primary,
+        summarizationConfig: { maxSummaryTokens: 128, streamDeltas },
         clientOptions: {
           fallbacks: [
             { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -2812,6 +2821,17 @@ describe('compaction request windows', () => {
       expect(JSON.stringify(messages)).toBe(before);
       expect(agentContext.getSummaryText()).toBeUndefined();
       expect(streamedSummary(emitted)).toBe('');
+      const deltas = emitted.filter(
+        ({ event }) => event === GraphEvents.ON_SUMMARIZE_DELTA
+      );
+      if (streamDeltas === true) {
+        expect(deltas.at(-1)?.data).toMatchObject({
+          reset: true,
+          delta: { summary: { content: [] } },
+        });
+      } else {
+        expect(deltas).toHaveLength(0);
+      }
       expect(
         JSON.stringify(
           emitted.filter(
@@ -2875,9 +2895,15 @@ describe('compaction request windows', () => {
     );
   });
 
-  it('publishes each delta while the provider is still responding', async () => {
+  it.each([
+    { streamDeltas: true, seen: [0, 1] },
+    { streamDeltas: undefined, seen: [0, 0] },
+  ])('delivers summary deltas with streamDeltas=$streamDeltas', async ({ streamDeltas, seen }) => {
     const model = new SummaryModel();
-    const { node, emitted } = harness({ model });
+    const { node, emitted } = harness({
+      model,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas },
+    });
     const seenAtChunk: number[] = [];
     const stream = model._streamResponseChunks.bind(model);
     jest
@@ -2904,8 +2930,7 @@ describe('compaction request windows', () => {
       },
       {}
     );
-    /** The first chunk's delta is out before the provider yields the second. */
-    expect(seenAtChunk).toEqual([0, 1]);
+    expect(seenAtChunk).toEqual(seen);
     expect(streamedSummary(emitted)).toBe('CLEAN_SUMMARY');
     expect(
       emitted

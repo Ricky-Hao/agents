@@ -50,9 +50,10 @@ export default defineConfig([globalIgnores([
 
     rules: {
         "no-trailing-spaces": "error",
-        indent: ["error", 2],
+        // Prettier owns indentation; the core rule also misreads TypeScript nodes.
+        indent: "off",
         "linebreak-style": ["error", "unix"],
-        quotes: ["error", "single"],
+        quotes: ["error", "single", { avoidEscape: true }],
         semi: ["error", "always"],
 
         "no-multiple-empty-lines": ["error", {

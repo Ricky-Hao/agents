@@ -257,7 +257,7 @@ export class CustomChatGoogleGenerativeAI extends ChatGoogleGenerativeAI {
           over_200k: over200k,
         } as InputTokenDetails;
       }
-      if (cachedOver200k) {
+      if (cachedOver200k > 0) {
         output.input_token_details = {
           ...output.input_token_details,
           cache_read_over_200k: cachedOver200k,

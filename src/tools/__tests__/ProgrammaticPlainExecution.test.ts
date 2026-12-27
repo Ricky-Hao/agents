@@ -39,7 +39,7 @@ jest.mock('node-fetch', () => ({
 
     if (url.endsWith('/exec/programmatic')) {
       if (
-        !body.continuation_token &&
+        (body.continuation_token == null || body.continuation_token === '') &&
         (!Array.isArray(body.tools) || body.tools.length === 0)
       ) {
         return {
@@ -49,7 +49,7 @@ jest.mock('node-fetch', () => ({
             '{"error":"Missing required field: tools (must be a non-empty array)"}',
         };
       }
-      if (body.code?.includes('exercise_inner_approval')) {
+      if (body.code?.includes('exercise_inner_approval') === true) {
         return {
           ok: true,
           json: async () => ({
