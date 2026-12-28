@@ -40,3 +40,9 @@
 沿用 `4.2.41-ricky.2` 的维护提交 `f1e5f350978395a552743d285dd5161514c3e848` 和固定上游。`package-metadata` 只更新包和锁文件版本。`sdk-consumer-docs` 同步迁移文档版本。
 
 `summary-stream` 在 `src/summarization/shared.ts` 内共用压缩指令。`DEFAULT_SUMMARIZATION_PROMPT` 请求结构化记录，`DEFAULT_UPDATE_SUMMARIZATION_PROMPT` 请求按新证据合并。两者都要求区分内部指令与用户意图，保留授权、暂停、取消和后台任务状态的来源。`docs/summarization-behavior.md` 说明两项独立覆盖。离线测试检查请求、历史和保留消息，无法判定模型生成的摘要是否忠实。
+
+## 4.2.41-ricky.4
+
+在 `325972c472089d6363a0ecfce96849e16600f1b0` 上修订 `summary-stream`。两个默认提示词以任务开头，恢复上游的 `Rules:` 列表。末条 `HumanMessage` 标明内部压缩，降低模型将它误记为用户暂停请求的风险。fork 仍要求保留工具报告的不确定性，截断输出不能证明执行成功或完成。
+
+对照 LibreChat-AI/agents `a918e30053e2b1e0d8a2878fe675282af7d0d74b` 的模板和测试，发版基线仍为 `v4.2.41`。`package-metadata` 和 `sdk-consumer-docs` 同步版本号。

@@ -2,7 +2,7 @@
 
 本分支维护 `@librechat/agents` 的有序补丁。`manifest.json` 固定上游完整 SHA，并记录各组依赖和定向检查。维护分支用于审阅补丁，`release/v<version>` 用于保存生成的 SDK 源码。
 
-当前基线是 LibreChat-AI/agents `v4.2.41`（`dd01492f02674e7b9bf8f7e8491f9caa7edc8ac5`）。本分支生成 `4.2.41-ricky.3`。首次和更新摘要的默认提示词将压缩标明为内部操作，要求保留用户授权、任务状态及其来源。[来源与分组](docs/sources.md)
+当前基线是 LibreChat-AI/agents `v4.2.41`（`dd01492f02674e7b9bf8f7e8491f9caa7edc8ac5`）。本分支生成 `4.2.41-ricky.4`。首次和更新摘要的默认提示词沿用上游的检查点结构和规则列表，将压缩标明为内部操作，要求保留用户授权、任务状态及其来源。[来源与分组](docs/sources.md)
 
 在维护 checkout 根目录运行。重放需要 Git 和 Python 3.9+。SDK 验证和打包使用目标 `package.json` 要求的 Node 与 npm，当前需要 Node 24+。
 
@@ -25,8 +25,8 @@ python3 tools/patchset.py test --target "$sdk"
 ```sh
 mkdir -p .work
 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.suppressBlankEmpty GIT_CONFIG_VALUE_0=true \
-python3 tools/release.py --patch-ref HEAD --version 4.2.41-ricky.3 \
-  --output .work/agents-release-4.2.41-ricky.3
+python3 tools/release.py --patch-ref HEAD --version 4.2.41-ricky.4 \
+  --output .work/agents-release-4.2.41-ricky.4
 ```
 
 示例仅对本次命令设置 Git 的 `diff.suppressBlankEmpty`，使内嵌源码 patch 的空上下文行不含尾随空格，便于消费仓逐字节校验。命令保留完整重放提交，在发版分支的 tip 移除 GitHub Actions workflows，并构建和验证 SDK tarball。保留输出目录中的 tarball、源码 diff 和 `release.json`。版本更新、冲突处理、替代、淘汰及 LibreChat 接入见[维护手册](docs/maintenance.md)。

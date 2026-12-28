@@ -1,11 +1,11 @@
 diff --git a/package-lock.json b/package-lock.json
-index 78977c0c736369647e366814a5a1e6a7bb49de65..8fc6f691c145a96a9221544bd8a5916f15b78ada 100644
+index 78977c0c736369647e366814a5a1e6a7bb49de65..7a115cec6e51be71a421833d09227c4de528cbbb 100644
 GIT binary patch
 delta 194
-zcmZp^AUXMh<OEX=-J;Co>`Fc3iKZ=Z_H@GnM%&3BL`61pG5%*^G;HQ#Yv*EP+|I?u
+zcmZp^AUXMh<OEX=-J;Co>`Fb8iKZ=Z_H@GnM%&3BL`61pG5%*^G;HQ#Yv*EP+|I?u
 zr0`(+LTMJ0>2c4P1gCFY!J-;!mg;F5s2^!ksvnwbnc|XD9F$*ZS`cYeRFM}NQl{-=
 z5>ViiS(2BOt)FR<m1OK&;S*)*T<mA+nPKc%S)7y_6zOeJ5TqSoUYO=v>>rq8nO0uz
-mHr;VIv+8t((@fISHJ>v{G8(lzKW74BW*}zS?);qfKm!1!7eaLa
+mHr;VIv+8t((@fISHJ>v{G8(lzKW74BW*}zS?);qfKm!1#Z$ftf
 
 delta 177
 zcmbPyL9+RR<OI`+wk^{g3m9!DiHU5MV*Jm-XwWRh)-J`yxLt~kN#Vitjaykvrsq9l
@@ -14,14 +14,14 @@ zJIbRf(A~8(ztFJ6F(})tFu2ksr6kZj*d@In$uiq5r>L|lpsXmpe7d0sv&`fRnaa~G
 co-;{JuUBB@ZI6G>1jNih%(6ZHIqQ}N06$SbLjV8(
 
 diff --git a/package.json b/package.json
-index f92f34443842a62734e9329e34b693cada11dd10..be2e250808982ea2738a6e78dfc1287ff9fe99ea 100644
+index f92f34443842a62734e9329e34b693cada11dd10..1371d5520ffb03f7d0cd1e465235b9d8872f7dc9 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,6 +1,6 @@
  {
    "name": "@librechat/agents",
 -  "version": "4.2.41",
-+  "version": "4.2.41-ricky.3",
++  "version": "4.2.41-ricky.4",
    "reova": {
      "enabled": true,
      "endpoint": "https://telemetry.reo.dev/data"
