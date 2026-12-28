@@ -27,7 +27,7 @@
     {
       "id": "summary-stream",
       "status": "feature",
-      "summary": "摘要压缩、元数据摘要占位、推理和失败流事件",
+      "summary": "摘要压缩及默认提示词、元数据摘要占位、推理和失败流事件",
       "depends_on": [
         "message-provenance"
       ],

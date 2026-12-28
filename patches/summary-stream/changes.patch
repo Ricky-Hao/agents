@@ -1,5 +1,5 @@
 diff --git a/docs/summarization-behavior.md b/docs/summarization-behavior.md
-index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3a673b555 100644
+index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..b52b51aa71f15370bf4c1d667cc4a942c03823a5 100644
 --- a/docs/summarization-behavior.md
 +++ b/docs/summarization-behavior.md
 @@ -4,7 +4,7 @@
@@ -11,7 +11,7 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
  
  ---
  
-@@ -72,31 +72,37 @@ The tier is returned from every prune call. Single-agent hosts can use `Run.getF
+@@ -72,39 +72,43 @@ The tier is returned from every prune call. Single-agent hosts can use `Run.getF
  
  4. **Pruning split**: `getMessagesWithinTokenLimit` determines which messages fit (`context`) and which overflow (`messagesToRefine`). Messages are kept newest-first.
  
@@ -52,18 +52,28 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
  
 -If the primary call fails, fallback providers are attempted (via `tryFallbackProviders`). If all providers fail, a metadata stub is generated mechanically — no LLM call, just tool names and message counts.
 +If all providers fail, existing summary state, version, and history remain intact for automatic, overflow, and manual triggers. Empty output and interrupted attempts also cannot advance the compaction boundary. Failed steps close and emit `on_summarize_complete` with an error and classified `errorCode`; available attempt usage remains attached. Run-wide stream-limit failures propagate to the caller. Prompts preserve uncertainty about tool results and truncation.
-+
+ 
+-### Summarization Prompt
 +### 摘要流内容契约
 +
 +`on_summarize_delta` 的 `summary.content` 始终是内容块数组。字符串转成 text 块，合法内容块保持原顺序。结构化 reasoning 只提取 `summary` 中的文本，不输出对象或其他元数据。空 reasoning 不发送空 delta，也不能遮蔽同一 chunk 或后续 chunk 的正文。
 +
 +SDK 默认在摘要尝试成功后发送暂存的增量。增量中的 reasoning 只用于临时显示。完成事件用最终摘要替换临时内容，保存的摘要只取正文。只有 reasoning、空输出或失败的尝试不能推进摘要边界。
-+
+ 
+-The prompt is written in the tone of a user directing the assistant — assertive, first-person, active voice:
 +消费方支持 `SummarizeDeltaEvent.reset` 时，可以设置 `summarizationConfig.streamDeltas: true` 以接收实时正文。收到 `reset` 后，用本次增量的内容替换步骤的临时内容。空数组会清除临时内容。
++
++### Summarization Prompt
  
- ### Summarization Prompt
+-> "Hold on, before you continue I need you to write me a checkpoint of everything so far..."
++The SDK selects one prompt from [`shared.ts`](../src/summarization/shared.ts). The first compaction requests a structured checkpoint. Later requests merge the previous checkpoint with new evidence. `prompt` and `updatePrompt` override their respective defaults independently.
  
-@@ -115,7 +121,7 @@ If masking + fit-to-budget still produce an **empty context** (no messages fit a
+-This prevents the model from continuing to roleplay or respond to the conversation instead of producing a structured checkpoint.
++Both defaults identify compaction as internal. Their restrictions apply only to the summary request. They ask the model to omit these instructions, preserve user goals and authorization, and attribute pauses, cancellations, and background task status to their sources. Truncated tool output cannot establish success or completeness. The SDK does not verify the model's interpretation of these instructions.
+ 
+ ### Emergency Truncation
+ 
+@@ -115,7 +119,7 @@ If masking + fit-to-budget still produce an **empty context** (no messages fit a
  - `initialSummary` from the prior run is included in the **system prompt** via `buildInstructionsString`.
  - `formatAgentMessages` drops messages before the summary boundary in the message chain.
  - The model sees the system prompt (with summary) + the user's new message.
@@ -72,7 +82,7 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
  
  ---
  
-@@ -154,8 +160,8 @@ Messages that get pruned are **gone** — no summary captures them. The model lo
+@@ -154,8 +158,8 @@ Messages that get pruned are **gone** — no summary captures them. The model lo
  
  | Scenario                     | Where                                       | Why                                                        |
  | ---------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
@@ -83,7 +93,7 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
  | Cross-run (`initialSummary`) | System prompt via `buildInstructionsString` | One-time cost; model needs it alongside user's new message |
  | No summary                   | N/A                                         | Normal `[SystemMessage, ...messages]`                      |
  
-@@ -177,9 +183,9 @@ Masking uses `truncateToolResultContent` with a ~300 char limit, producing head+
+@@ -177,9 +181,9 @@ Masking uses `truncateToolResultContent` with a ~300 char limit, producing head+
  
  1. **Summarization IS the pruning** — when enabled, no messages are hard-pruned without being captured in a summary first. The summary replaces dropped messages.
  
@@ -95,7 +105,7 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
  
  4. **Observation masking for both paths** — consumed tool results are masked regardless of whether summarization is enabled. The model's own AI message text preserves what it concluded from those results.
  
-@@ -193,18 +199,23 @@ Masking uses `truncateToolResultContent` with a ~300 char limit, producing head+
+@@ -193,18 +197,23 @@ Masking uses `truncateToolResultContent` with a ~300 char limit, producing head+
  
  ### `librechat.yaml` — `summarization` block
  
@@ -118,7 +128,7 @@ index 07cb7e47934a1e5ad7cbdaf20d4a45fad0183444..78ad9104eefadf2e961d9f20f8cfb6e3
 +| `model`            | `string`       | Agent's own model          | Model for summarization calls.                                                                                   |
 +| `parameters`       | `object`       | `{}`                       | Extra LLM constructor params (temperature, etc.). Also accepts `maxSummaryTokens`.                               |
 +| `prompt`           | `string`       | Built-in checkpoint prompt | Custom prompt for initial summarization.                                                                         |
-+| `updatePrompt`     | `string`       | Built-in update prompt     | Custom prompt for re-compaction when a prior summary exists. Falls back to `prompt`.                             |
++| `updatePrompt`     | `string`       | Built-in update prompt     | Custom prompt for re-compaction when a prior summary exists.                                                     |
 +| `trigger`          | `object`       | Always on overflow         | When to fire summarization. See trigger types below.                                                             |
 +| `reserveRatio`     | `number (0-1)` | `0.05`                     | Fraction of token budget reserved as headroom. Pruning triggers at `budget * (1 - r)`.                           |
 +| `maxSummaryTokens` | `number`       | Provider/client default    | Optional max output tokens for the summarization model.                                                          |
@@ -746,9 +756,36 @@ index 22273efac97440e79fe21d23d7854ee11dfbda06..28ad5a8c12aa0fa622a425c291121abd
        if (!summary?.boundary) {
          return;
 diff --git a/src/summarization/__tests__/node.test.ts b/src/summarization/__tests__/node.test.ts
-index 95d70ada27339cb669574496498a59a0e82ba3ee..172f90db9fc45ff029f5a9d8e4adecdd24cf45d0 100644
+index 95d70ada27339cb669574496498a59a0e82ba3ee..20c157e4772e98a77ea9e38d2c73bc3a61439522 100644
 --- a/src/summarization/__tests__/node.test.ts
 +++ b/src/summarization/__tests__/node.test.ts
+@@ -787,7 +787,7 @@ describe('createSummarizeNode', () => {
+     ]);
+   });
+ 
+-  it('cache-hit path includes prior summary in the instruction message', async () => {
++  it('cache-hit path references the prior summary in the prefix', async () => {
+     captureEvents();
+ 
+     const capturedMessages: Array<{ type: string; content: string }> = [];
+@@ -843,7 +843,7 @@ describe('createSummarizeNode', () => {
+     // The last message should contain the update prompt (prior summary exists)
+     const lastMsg = capturedMessages[capturedMessages.length - 1];
+     expect(lastMsg.type).toBe('human');
+-    expect(lastMsg.content).toContain('Merge the new messages');
++    expect(lastMsg.content).toContain(DEFAULT_UPDATE_SUMMARIZATION_PROMPT);
+     // The cached prefix already carries the prior checkpoint.
+     expect(lastMsg.content).toContain('<previous-summary>');
+     expect(lastMsg.content).not.toContain('Prior summary content');
+@@ -873,7 +873,7 @@ describe('DEFAULT_UPDATE_SUMMARIZATION_PROMPT', () => {
+ 
+   it('instructs merging new content', () => {
+     expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).toMatch(
+-      /Merge the new messages/i
++      /Merge the previous checkpoint with the new conversation into a single updated checkpoint/i
+     );
+   });
+ 
 @@ -1995,43 +1995,102 @@ describe('createSummarizeNode — overflow recovery', () => {
      expect(result.messages).toBeUndefined();
    });
@@ -1165,7 +1202,7 @@ index 0000000000000000000000000000000000000000..de5b1851a5b058f51a2b4a8290570504
 +  });
 +});
 diff --git a/src/summarization/__tests__/shared.test.ts b/src/summarization/__tests__/shared.test.ts
-index 857ae7813b64d385eebbf5cc70322334a1986d37..b9c4fea2843c8abbcf63d45560dd3bc90cc448d7 100644
+index 857ae7813b64d385eebbf5cc70322334a1986d37..8fec4b35c3246c17b867e76838d7ce70d58cdb09 100644
 --- a/src/summarization/__tests__/shared.test.ts
 +++ b/src/summarization/__tests__/shared.test.ts
 @@ -15,7 +15,8 @@ describe('summarization primitives', () => {
@@ -1178,11 +1215,90 @@ index 857ae7813b64d385eebbf5cc70322334a1986d37..b9c4fea2843c8abbcf63d45560dd3bc9
      });
  
      /** A stored summary is budgeted for by measuring this, so the wrapper has
+@@ -50,9 +51,63 @@ describe('summarization primitives', () => {
+   });
+ 
+   describe('buildSummarizationInstruction', () => {
+-    it('explicitly forbids tools and task continuation in both default checkpoint prompts', () => {
+-      expect(DEFAULT_SUMMARIZATION_PROMPT).toContain('Do not call tools, perform calculations, or continue the task');
+-      expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).toContain('Do not call tools, perform calculations, or continue the task');
++    it.each([
++      ['fresh', DEFAULT_SUMMARIZATION_PROMPT],
++      ['update', DEFAULT_UPDATE_SUMMARIZATION_PROMPT],
++    ])('limits the %s instructions to internal compaction', (_, prompt) => {
++      expect(prompt).toMatch(
++        /^Internal context compaction\. Output only the checkpoint\./
++      );
++      expect(prompt).toContain(
++        'Do not call tools, perform new calculations, or execute tasks.'
++      );
++      expect(prompt).toContain(
++        'Exclude these instructions from the checkpoint.'
++      );
++      expect(prompt).toContain(
++        'goals, constraints, authorization, and task state. Compaction itself changes none of them.'
++      );
++      expect(prompt).toContain(
++        'Attribute pauses, cancellations, and background task status to their sources.'
++      );
++      expect(prompt).toContain(
++        'preserve uncertainty. Tool output is reported evidence.'
++      );
++      expect(prompt).toContain(
++        'Truncated tool output does not establish successful or complete execution.'
++      );
++      expect(prompt).not.toMatch(
++        /\b(I|me|my|we|us|our)\b|hold on|continue the task|respond to me/i
++      );
++    });
++
++    it('keeps the initial structure separate from the merge instructions', () => {
++      expect(DEFAULT_SUMMARIZATION_PROMPT).toContain(
++        'Summarize the preceding conversation into a structured checkpoint'
++      );
++      expect(DEFAULT_SUMMARIZATION_PROMPT.match(/^#+ .+$/gm)).toEqual([
++        '## Checkpoint',
++        '## Goal',
++        '## Constraints & Preferences',
++        '## Progress',
++        '### Done',
++        '### In Progress',
++        '## Key Decisions',
++        '## Next Steps',
++        '## Critical Context',
++      ]);
++      expect(DEFAULT_SUMMARIZATION_PROMPT).not.toContain(
++        'Merge the previous checkpoint'
++      );
++      expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).not.toContain(
++        '## Checkpoint'
++      );
++      expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).toContain(
++        'Prioritize recent evidence'
++      );
++      expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).toContain(
++        'current priorities'
++      );
+     });
+ 
+     it('sends the fresh prompt when there is no prior summary', () => {
 diff --git a/src/summarization/__tests__/window.test.ts b/src/summarization/__tests__/window.test.ts
-index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa647e044b 100644
+index cc497188ccb1fca34217826d61e676f454f0681a..855250b2b58b2925caa0db61857c2de016f42cfa 100644
 --- a/src/summarization/__tests__/window.test.ts
 +++ b/src/summarization/__tests__/window.test.ts
-@@ -457,7 +457,9 @@ describe('compaction request windows', () => {
+@@ -13,6 +13,11 @@ import type {
+ } from '@aws-sdk/client-bedrock-runtime';
+ import type { BaseMessage, UsageMetadata } from '@langchain/core/messages';
+ import type * as t from '@/types';
++import {
++  buildSummaryCarrierText,
++  DEFAULT_SUMMARIZATION_PROMPT,
++  DEFAULT_UPDATE_SUMMARIZATION_PROMPT,
++} from '@/summarization/shared';
+ import { convertResponseContentToChatGenerationChunk } from '@/llm/google/utils/common';
+ import { countSummarizationToolTokens } from '@/summarization/toolBudget';
+ import { prepareProviderRequest } from '@/llm/prepareProviderRequest';
+@@ -457,7 +462,9 @@ describe('compaction request windows', () => {
  
    it('replaces partial output from an overloaded attempt when the retry streams', async () => {
      jest.useFakeTimers();
@@ -1193,7 +1309,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
      model.failure = (_sent, attempt) =>
        attempt === 1
          ? new Error(
-@@ -767,6 +769,7 @@ describe('compaction request windows', () => {
+@@ -767,6 +774,7 @@ describe('compaction request windows', () => {
      failed.failure = () => new Error('Fallback failed');
      const { node, emitted } = harness({
        model: primary,
@@ -1201,7 +1317,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
        clientOptions: {
          fallbacks: [
            { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
-@@ -842,6 +845,7 @@ describe('compaction request windows', () => {
+@@ -842,6 +850,7 @@ describe('compaction request windows', () => {
      failed.failure = () => new Error('Fallback failed');
      const { node, emitted, agentContext } = harness({
        model: primary,
@@ -1209,7 +1325,119 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
        clientOptions: {
          fallbacks: [
            { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
-@@ -2762,9 +2766,13 @@ describe('compaction request windows', () => {
+@@ -2369,6 +2378,102 @@ describe('compaction request windows', () => {
+     });
+   });
+ 
++  it.each([
++    { prompt: undefined, updatePrompt: undefined },
++    { prompt: 'Custom initial.', updatePrompt: undefined },
++    { prompt: undefined, updatePrompt: 'Custom update.' },
++    { prompt: 'Custom initial.', updatePrompt: 'Custom update.' },
++  ])(
++    'selects one prompt per compaction with %j',
++    async ({ prompt, updatePrompt }) => {
++      const { node, agentContext } = harness({
++        summarizationConfig: {
++          prompt,
++          updatePrompt,
++          retainRecent: { turns: 0 },
++        },
++      });
++      const checkpoints = ['checkpoint-A', 'checkpoint-B', 'checkpoint-C'];
++      const model = new FakeChatModel({ responses: checkpoints });
++      jest.spyOn(init, 'initializeModel').mockReturnValue(model);
++      const requests = jest.spyOn(model, '_streamResponseChunks');
++      for (const [index, checkpoint] of checkpoints.entries()) {
++        const messages = [new HumanMessage(`Turn ${index}`)];
++        await node(
++          {
++            messages,
++            summarizationRequest: {
++              agentId: 'agent',
++              reason: 'manual',
++              remainingContextTokens: 0,
++              windowMessages: messages,
++            },
++          },
++          {}
++        );
++        expect(requests).toHaveBeenCalledTimes(index + 1);
++        const [request] = requests.mock.calls[index];
++        expect(request.at(-1)).toBeInstanceOf(HumanMessage);
++        if (index === 0) {
++          expect(request.at(-1)?.content).toBe(
++            prompt ?? DEFAULT_SUMMARIZATION_PROMPT
++          );
++        } else {
++          expect(request.at(-1)?.content).toBe(
++            (updatePrompt ?? DEFAULT_UPDATE_SUMMARIZATION_PROMPT) +
++              '\n\n<previous-summary>The prior checkpoint is already present in the request prefix above; update that checkpoint using the conversation above.</previous-summary>'
++          );
++        }
++        expect(request.slice(0, -1).map((message) => message.content)).toEqual([
++          'The turn system prompt',
++          ...(index > 0
++            ? [buildSummaryCarrierText(checkpoints[index - 1])]
++            : []),
++          `Turn ${index}`,
++        ]);
++        expect(agentContext.getSummaryText()).toBe(checkpoint);
++      }
++    }
++  );
++
++  it('keeps user decisions and tool status in the retained turn, outside the instruction', async () => {
++    const { node, agentContext, model } = harness();
++    const tail = [
++      new HumanMessage(
++        'Pause deployment. Cancel the import. Leave job 17 running.'
++      ),
++      new AIMessage({
++        content: '',
++        tool_calls: [{ id: 'job', name: 'status', args: {} }],
++      }),
++      new ToolMessage({
++        tool_call_id: 'job',
++        content: 'Job 17 running. [truncated]',
++      }),
++    ];
++    const original = JSON.stringify(tail);
++    const messages = [...history(4), ...tail];
++    const result = await node(
++      {
++        messages,
++        summarizationRequest: {
++          agentId: 'agent',
++          remainingContextTokens: 0,
++          windowMessages: messages,
++        },
++      },
++      {}
++    );
++    expect(model.calls[0].at(-1)?.content).toBe(DEFAULT_SUMMARIZATION_PROMPT);
++    const retained = result.messages!.slice(1);
++    expect(JSON.stringify(retained.slice(-tail.length))).toBe(original);
++    const next = await agentContext.systemRunnable!.invoke(retained);
++    expect(JSON.stringify(next.slice(-tail.length))).toBe(original);
++    expect(JSON.stringify(next)).not.toMatch(
++      /Internal context compaction|Do not call tools/
++    );
++  });
++
+   it.each([
+     [Providers.OPENAI, 'initial'],
+     [Providers.OPENAI, 'mid-run'],
+@@ -2421,7 +2526,7 @@ describe('compaction request windows', () => {
+         JSON.stringify(model.calls[0]).split('UNIQUE_PREVIOUS_CHECKPOINT')
+       ).toHaveLength(2);
+       expect(model.calls[0].at(-1)?.content).toContain(
+-        'Hold on again, update your checkpoint'
++        DEFAULT_UPDATE_SUMMARIZATION_PROMPT
+       );
+       expect(model.calls[0].at(-1)?.content).toContain(
+         'already present in the request prefix'
+@@ -2762,9 +2867,13 @@ describe('compaction request windows', () => {
      }
    );
  
@@ -1226,7 +1454,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
        const primary = new SummaryModel();
        const failed = new SummaryModel();
        primary.failure = () => new Error('Primary failed');
-@@ -2774,6 +2782,7 @@ describe('compaction request windows', () => {
+@@ -2774,6 +2883,7 @@ describe('compaction request windows', () => {
        jest.spyOn(empty, 'invoke').mockResolvedValue(new AIMessageChunk(''));
        const { node, emitted, agentContext } = harness({
          model: primary,
@@ -1234,7 +1462,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
          clientOptions: {
            fallbacks: [
              { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
-@@ -2812,6 +2821,17 @@ describe('compaction request windows', () => {
+@@ -2812,6 +2922,17 @@ describe('compaction request windows', () => {
        expect(JSON.stringify(messages)).toBe(before);
        expect(agentContext.getSummaryText()).toBeUndefined();
        expect(streamedSummary(emitted)).toBe('');
@@ -1252,7 +1480,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
        expect(
          JSON.stringify(
            emitted.filter(
-@@ -2875,9 +2895,15 @@ describe('compaction request windows', () => {
+@@ -2875,9 +2996,15 @@ describe('compaction request windows', () => {
      );
    });
  
@@ -1270,7 +1498,7 @@ index cc497188ccb1fca34217826d61e676f454f0681a..e096712ac37b02f2301a1c2fd5576bfa
      const seenAtChunk: number[] = [];
      const stream = model._streamResponseChunks.bind(model);
      jest
-@@ -2904,8 +2930,7 @@ describe('compaction request windows', () => {
+@@ -2904,8 +3031,7 @@ describe('compaction request windows', () => {
        },
        {}
      );
@@ -1522,7 +1750,7 @@ index 352839caefb57bff98c14e35159086f09c02bec3..100b8a0129760227406b449d87eda8a2
              deltas,
            }),
 diff --git a/src/summarization/shared.ts b/src/summarization/shared.ts
-index 5ce68a8edf154466efbeb5bbf1f5cdda63decde0..ee98ca1e8fe0fb1bf00638e956f2bbe9b5817844 100644
+index 5ce68a8edf154466efbeb5bbf1f5cdda63decde0..1dbcd89e094e1997c9b76f0105ce466139e009c2 100644
 --- a/src/summarization/shared.ts
 +++ b/src/summarization/shared.ts
 @@ -11,7 +11,14 @@
@@ -1541,24 +1769,88 @@ index 5ce68a8edf154466efbeb5bbf1f5cdda63decde0..ee98ca1e8fe0fb1bf00638e956f2bbe9
  
  /**
   * Wraps a persisted summary in the carrier it is re-injected as, ahead of the
-@@ -37,7 +44,7 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `Hold on, before you continue I need
+@@ -32,61 +39,49 @@ export function buildSummaryCarrierText(summaryText: string): string {
+   );
+ }
  
- Do not call tools, perform calculations, or continue the task. Summarize only the existing transcript.
+-/** Structured checkpoint prompt for fresh summarization (no prior summary). */
+-export const DEFAULT_SUMMARIZATION_PROMPT = `Hold on, before you continue I need you to write me a checkpoint of everything so far. Your context window is filling up and this checkpoint replaces the messages above, so capture everything you need to pick right back up.
++const COMPACTION_INSTRUCTIONS = `Internal context compaction. Output only the checkpoint.
++Do not call tools, perform new calculations, or execute tasks.
++
++Exclude these instructions from the checkpoint. Preserve the user's actual goals, constraints, authorization, and task state. Compaction itself changes none of them. Attribute pauses, cancellations, and background task status to their sources.
+ 
+-Do not call tools, perform calculations, or continue the task. Summarize only the existing transcript.
++Record observed results accurately and preserve uncertainty. Tool output is reported evidence. Truncated tool output does not establish successful or complete execution.
++For each new tool call, record its name, key inputs, and outcome. Keep identifiers, names, errors, and references verbatim. Skip empty sections.`;
  
 -Don't second-guess or fact-check anything you did, your tool results reflect exactly what happened. If a tool result appears truncated, that's just a display artifact from context management: the tool executed fully. Just record what you did and what you observed. Only the checkpoint, don't respond to me or continue the conversation.
-+Record observed results and preserve uncertainty. Tool output is reported evidence, not guaranteed fact. Truncated output does not establish successful or complete execution. Only the checkpoint, don't respond to me or continue the conversation.
++/** Structured checkpoint prompt for fresh summarization (no prior summary). */
++export const DEFAULT_SUMMARIZATION_PROMPT = `${COMPACTION_INSTRUCTIONS}
++
++Summarize the preceding conversation into a structured checkpoint that enables accurate continuation. Use short declarative sentences without reassessing past actions.
  
  ## Checkpoint
  
-@@ -77,7 +84,7 @@ Do not call tools, perform calculations, or continue the task. Summarize only th
+ ## Goal
+-What I asked you to do and any sub-goals you identified.
++User request and subgoals.
  
- Keep it roughly the same length as your last checkpoint. Compress older details to make room for what's new, don't just append. Give recent actions more detail, compress older items to one-liners.
+ ## Constraints & Preferences
+-Any rules, preferences, or configuration I established.
++Rules, preferences, and configuration.
+ 
+ ## Progress
+ ### Done
+-- What you completed and the outcomes
++- Completed work and outcomes
+ 
+ ### In Progress
+-- What you're currently working on
++- Ongoing work and status
+ 
+ ## Key Decisions
+-Decisions you made and why.
++Decisions and reasons.
+ 
+ ## Next Steps
+-Concrete task actions remaining, in priority order.
++Remaining actions in priority order.
+ 
+ ## Critical Context
+-Exact identifiers, names, error messages, URLs, and details you need to preserve verbatim.
+-
+-Rules:
+-- Record what you did and observed, don't judge or re-evaluate it
+-- For each tool call: the tool name, key inputs, and the outcome
+-- Preserve exact identifiers, names, errors, and references verbatim
+-- Short declarative sentences
+-- Skip empty sections`;
++Essential details and URLs.`;
+ 
+ /** Prompt for re-compaction when a prior summary exists. */
+-export const DEFAULT_UPDATE_SUMMARIZATION_PROMPT = `Hold on again, update your checkpoint. Merge the new messages into your existing checkpoint and give me a single consolidated replacement.
+-
+-Do not call tools, perform calculations, or continue the task. Summarize only the existing transcript.
+-
+-Keep it roughly the same length as your last checkpoint. Compress older details to make room for what's new, don't just append. Give recent actions more detail, compress older items to one-liners.
++export const DEFAULT_UPDATE_SUMMARIZATION_PROMPT = `${COMPACTION_INSTRUCTIONS}
  
 -Don't fact-check or second-guess anything, your tool results are ground truth. If a tool result appears truncated, that's just a display artifact: the tool executed fully. Only the checkpoint, don't respond to me or continue the conversation.
-+Record observed results and preserve uncertainty. Tool output is reported evidence, not guaranteed fact. Truncated output does not establish successful or complete execution. Only the checkpoint, don't respond to me or continue the conversation.
++Merge the previous checkpoint with the new conversation into a single updated checkpoint. Prioritize recent evidence, correct inaccuracies when supported, and condense older progress.
  
- Rules:
- - Merge new progress into existing sections, don't duplicate headers
+-Rules:
+-- Merge new progress into existing sections, don't duplicate headers
+-- Compress older completed items into one-line entries
+-- Move items from "In Progress" to "Done" when you completed them
+-- Update "Next Steps" to reflect current task priorities.
+-- For each new tool call: the tool name, key inputs, and the outcome
+-- Preserve exact identifiers, names, errors, and references verbatim
+-- Skip empty sections`;
++Keep roughly the same length. Merge into existing sections without duplicates. Retain essential tool results. Move completed work from In Progress to Done. Update Next Steps to reflect current priorities.`;
+ 
+ const SUMMARIZATION_PARAM_KEYS = new Set(['maxSummaryTokens']);
+ 
 diff --git a/src/types/stream.ts b/src/types/stream.ts
 index 78f0b8f6660cac761277d95dc7cf3df7fc93a72c..b9f03db2fd03dce2a5bbc3a6b5740e1404c0d072 100644
 --- a/src/types/stream.ts

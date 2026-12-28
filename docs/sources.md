@@ -13,7 +13,7 @@
 | --- | --- |
 | `package-metadata` | `package.json` 和二进制 diff 形式的 `package-lock.json`。保留 fork 版本、axios 版本和 npm 打包文件清单。 |
 | `message-provenance` | Skill 载体与版本、来源与最近消息、助手文本阶段和供应商消息投影。 |
-| `summary-stream` | 摘要压缩和摘要占位、推理内容抽取与摘要失败事件。继承 `message-provenance` 的消息结构和共享 hunks。 |
+| `summary-stream` | 摘要压缩、默认提示词和摘要占位、推理内容抽取与摘要失败事件。继承 `message-provenance` 的消息结构和共享 hunks。 |
 | `programmatic-tools` | 程序化调用标识、intent、续接、富结果和错误归一化、本地工具选择与导出。 |
 | `artifact-guidance` | Python、Bash 与代码执行器的产物和跨技能文件提示。继承 `programmatic-tools` 的调用入口和测试。 |
 | `provider-compatibility` | 提示缓存、供应商流适配、token 用量和代理兼容性。 |
@@ -34,3 +34,9 @@
 - `programmatic-tools` 在 `b151fa650e4ac173d6be4e9946ea7e1b8a456d22` 的远端审批通过后，按执行 schema 处理改写后的参数。原始 UI 参数与调用 ID 仍经不可枚举 symbol 传给主机。`artifact-guidance` 在工具描述、参数和系统提示中分别保留独立可见的指引，同一入口只说明一次临时文件与防规避规则，区分持久项目与托管沙箱，沿用上游文件引用说明和请求参数白名单。
 - `provider-compatibility` 采用 `21713eda37c178b05bf95a8e2dbff5729149d7e3` 的 Gemini 缓存未命中零值，沿用 Bedrock 双断点和 Nova 限制。`local-tool-result-caps` 在上游限长逻辑中保留长路径的 `skipped: ` 标识与相应回归。
 - `tool-image-read` 沿用 `43effa7e6aa3fe89857fe6ebcfaffff16ec56545` 的普通图片独立预算。读回时再扣除当前图片，仍执行请求测量与张数上限。`sdk-validation` 保留本地规范和追踪合同，继承上游隐私规则。`sdk-consumer-docs` 对齐本轮主机和归档版本。
+
+## 4.2.41-ricky.3
+
+沿用 `4.2.41-ricky.2` 的维护提交 `f1e5f350978395a552743d285dd5161514c3e848` 和固定上游。`package-metadata` 只更新包和锁文件版本。`sdk-consumer-docs` 同步迁移文档版本。
+
+`summary-stream` 在 `src/summarization/shared.ts` 内共用压缩指令。`DEFAULT_SUMMARIZATION_PROMPT` 请求结构化记录，`DEFAULT_UPDATE_SUMMARIZATION_PROMPT` 请求按新证据合并。两者都要求区分内部指令与用户意图，保留授权、暂停、取消和后台任务状态的来源。`docs/summarization-behavior.md` 说明两项独立覆盖。离线测试检查请求、历史和保留消息，无法判定模型生成的摘要是否忠实。
