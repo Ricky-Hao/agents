@@ -301,7 +301,7 @@ describe('tool calls that LangChain works out on first read', () => {
     new AIMessageChunk({
       content: '',
       tool_call_chunks: [
-        { type: 'tool_call_chunk', index: 0, id, name: id && 'lookup', args },
+        { type: 'tool_call_chunk', index: 0, id, name: id == null || id === '' ? id : 'lookup', args },
       ],
     });
   const fields = ['tool_calls', 'invalid_tool_calls'] as const;

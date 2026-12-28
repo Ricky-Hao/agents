@@ -25,7 +25,9 @@ export function removeAdditionalProperties(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   obj: Record<string, any>
 ): GenerativeAIJsonSchema {
-  if (typeof obj === 'object' && obj !== null) {
+  // Array elements in recursive calls can be primitives or null.
+  const value: unknown = obj;
+  if (typeof value === 'object' && value !== null) {
     const newObj = { ...obj };
 
     if ('additionalProperties' in newObj) {

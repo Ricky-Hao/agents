@@ -41,6 +41,7 @@ import {
 import {
   Callback,
   GraphEvents,
+  Providers,
   TitleMethod,
   ACTIVITY_LABEL_RUN_NAME,
   REASONING_LABEL_RUN_NAME,
@@ -56,6 +57,7 @@ import {
   disposeLangfuseHandler,
   getLangfuseTraceName,
   isLangfuseCallbackHandler,
+  shouldCreateLangfuseHandler,
   withLangfuseAttributes,
 } from '@/langfuse';
 import {
@@ -125,6 +127,7 @@ import { seedRunInitialSessions } from '@/utils/toolSessions';
 import { getTraceIdSeed } from '@/langfuseRuntimeContext';
 import { resolveClientOptionsModel } from '@/llm/request';
 import { HandoffLimitError } from '@/graphs/handoff';
+import { ToolImageRead, READ_IMAGE_TOOL } from '@/tools/imageRead';
 import { createGraph } from '@/graphs/createGraph';
 import { isFadingTier } from '@/messages/fading';
 import { resolveMaxSeals } from '@/llm/preempt';
@@ -736,7 +739,11 @@ export class Run<_T extends t.BaseGraphState> {
       }
     } else {
       /** Default to legacy graph for 'standard' or undefined type */
-      this.graphRunnable = this.createLegacyGraph(config.graphConfig);
+      this.graphRunnable = this.createLegacyGraph(
+        config.graphConfig,
+        config.isTrustedToolImage,
+        config.allowToolImageReadWithCheckpointer
+      );
       if (this.Graph) {
         this.Graph.handlerRegistry = handlerRegistry;
       }
@@ -780,7 +787,9 @@ export class Run<_T extends t.BaseGraphState> {
   }
 
   private createLegacyGraph(
-    config: t.LegacyGraphConfig | t.StandardGraphConfig
+    config: t.LegacyGraphConfig | t.StandardGraphConfig,
+    isTrustedToolImage?: t.RunConfig['isTrustedToolImage'],
+    allowToolImageReadWithCheckpointer?: boolean
   ): t.CompiledStateWorkflow {
     let agentConfig: t.AgentInputs;
     let signal: AbortSignal | undefined;
@@ -813,6 +822,50 @@ export class Run<_T extends t.BaseGraphState> {
       signal = legacySignal;
     }
 
+    const clientOptions = agentConfig.clientOptions as
+      | (t.OpenAIClientOptions & t.LLMConfig)
+      | undefined;
+    const imageRead =
+      isTrustedToolImage != null &&
+      agentConfig.provider === Providers.OPENAI &&
+      agentConfig.vision !== false &&
+      agentConfig.createModel == null &&
+      clientOptions?.useResponsesApi === true &&
+      clientOptions.modelKwargs?.previous_response_id == null &&
+      (clientOptions.fallbacks?.length ?? 0) === 0 &&
+      (config.compileOptions?.checkpointer == null ||
+        allowToolImageReadWithCheckpointer === true) &&
+      this.humanInTheLoop?.enabled !== true &&
+      (this.clientDelegatedToolNames?.length ?? 0) === 0 &&
+      ![
+        'LANGSMITH_TRACING_V2',
+        'LANGCHAIN_TRACING_V2',
+        'LANGSMITH_TRACING',
+        'LANGCHAIN_TRACING',
+      ].some((key) => process.env[key]?.toLowerCase() === 'true') &&
+      !shouldCreateLangfuseHandler(
+        resolveLangfuseConfig(this.langfuse, agentConfig.langfuse)
+      ) &&
+      ![
+        ...(agentConfig.toolDefinitions ?? []),
+        ...(agentConfig.tools ?? []),
+        ...(agentConfig.graphTools ?? []),
+      ].some((tool) => 'name' in tool && tool.name === READ_IMAGE_TOOL)
+        ? new ToolImageRead(
+            isTrustedToolImage,
+            config.compileOptions?.checkpointer != null
+          )
+        : undefined;
+    if (imageRead != null) {
+      // GenericTool's StructuredToolInterface type only models Zod schemas.
+      // The graph's schema conversion and ToolNode also handle JSON schema tools.
+      const tool = imageRead.tool as unknown as t.GenericTool;
+      agentConfig = {
+        ...agentConfig,
+        graphTools: [...(agentConfig.graphTools ?? []), tool],
+      };
+    }
+
     const standardGraph = createGraph({
       kind: 'standard',
       input: {
@@ -839,6 +892,7 @@ export class Run<_T extends t.BaseGraphState> {
         clientDelegatedToolNames: this.clientDelegatedToolNames,
       },
     });
+    standardGraph.imageRead = imageRead;
     /** Propagate compile options from graph config */
     standardGraph.compileOptions = this.applyHITLCheckpointerFallback(
       config.compileOptions
@@ -1437,6 +1491,7 @@ export class Run<_T extends t.BaseGraphState> {
      * instead of `inputs.messages`.
      */
     const isResume = inputs instanceof Command;
+    if (isResume) graph.imageRead?.end();
     if (!isResume) {
       graph.startFreshLangfuseExecution();
     }
@@ -1744,6 +1799,7 @@ export class Run<_T extends t.BaseGraphState> {
           if (data.chunk != null && isInterrupted<unknown>(data.chunk)) {
             const interrupts = data.chunk[INTERRUPT];
             if (interrupts.length > 0) {
+              graph.imageRead?.end();
               const pending = new Map(
                 (this._interrupt?.pendingInterrupts ?? []).map((entry) => [
                   entry.interruptId,
@@ -1935,6 +1991,13 @@ export class Run<_T extends t.BaseGraphState> {
     };
 
     try {
+      if (
+        !isResume &&
+        config.configurable.checkpoint_id == null &&
+        config.configurable.checkpoint_map == null
+      ) {
+        graph.imageRead?.start();
+      }
       // When opted in, seed the root trace id from this run's id so feedback /
       // other external signals can be attached to the trace later without a
       // lookup (see SeededTraceIdGenerator in ./instrumentation).
@@ -1988,6 +2051,7 @@ export class Run<_T extends t.BaseGraphState> {
       }
       throw err;
     } finally {
+      graph.imageRead?.end();
       /**
        * Preserve session-scoped hooks when the run paused on a HITL
        * interrupt — the very next call will be `Run.resume()`, which

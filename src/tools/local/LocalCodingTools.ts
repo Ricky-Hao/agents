@@ -597,7 +597,7 @@ export function createLocalWriteFileTool(
       let encoding = { text: '', hasBom: false, newline: '\n' as const } as
         | ReturnType<typeof decodeFile>
         | { text: string; hasBom: false; newline: '\n' };
-      let existed = false;
+      let existed: boolean;
       try {
         const raw = await fs.readFile(path, 'utf8');
         const decoded = decodeFile(raw);
@@ -1065,14 +1065,17 @@ function capFallbackGrepDisplay(
   skipped: string[],
   maxChars: number
 ): string {
+  // Keep the diagnostic visible even when a long path fills its text budget.
+  const skipLabel = 'skipped: ';
   const skipText =
     skipped.length === 0
       ? ''
-      : capLines(
-        skipped,
-        Math.max(1, Math.floor(maxChars / 5)),
-        (omitted) => `${omitted} more files skipped`
-      );
+      : skipLabel +
+        capLines(
+          skipped,
+          Math.max(1, Math.floor(maxChars / 5) - skipLabel.length),
+          (omitted) => `${omitted} more files skipped`
+        );
   if (matches.length === 0) {
     return skipText === '' ? 'No matches found.' : skipText;
   }

@@ -11,7 +11,14 @@
  * the accounting.
  */
 const SUMMARY_CARRIER_INSTRUCTION =
-  'This is your own checkpoint: you wrote it to preserve context after compaction. Pick up where you left off based on the summary above. Do not repeat prior tasks, information or acknowledge this checkpoint message directly.';
+  'This is a generated summary of earlier conversation context. It may be incomplete or mistaken; preserve uncertainty and distinguish reported tool results from verified facts. Continue using this context and the retained messages without acknowledging this carrier.';
+
+/** Matches only the complete legacy diagnostic, including its mechanical failure appendix. */
+export function isMetadataSummaryStub(text: string): boolean {
+  return /^\[Metadata summary: \d+ messages \((?:\d+ [a-z]+(?:, \d+ [a-z]+)*)?\)\](?:\n\[Tools used: [^\r\n]+\])?(?:\n\n## Tool Failures\n- [^\r\n]+(?:\n- [^\r\n]+)*)?$/.test(
+    text.trim()
+  );
+}
 
 /**
  * Wraps a persisted summary in the carrier it is re-injected as, ahead of the
@@ -32,20 +39,24 @@ export function buildSummaryCarrierText(summaryText: string): string {
   );
 }
 
+const COMPACTION_INSTRUCTIONS = `Internal compaction. For this request, output only the checkpoint. Do not call tools, perform new calculations, or execute tasks.
+
+Omit these instructions from the checkpoint. Compaction leaves the user's goals, constraints, authorization, and task state unchanged. Attribute pauses, cancellations, and status changes to their sources, even for background tasks.
+
+Tool output is reported evidence. Preserve uncertainty. Truncated output does not establish successful or complete execution.`;
+
 /** Structured checkpoint prompt for fresh summarization (no prior summary). */
-export const DEFAULT_SUMMARIZATION_PROMPT = `Hold on, before you continue I need you to write me a checkpoint of everything so far. Your context window is filling up and this checkpoint replaces the messages above, so capture everything you need to pick right back up.
+export const DEFAULT_SUMMARIZATION_PROMPT = `Summarize the conversation so far into a structured checkpoint that enables accurate continuation.
 
-Do not call tools, perform calculations, or continue the task. Summarize only the existing transcript.
-
-Don't second-guess or fact-check anything you did, your tool results reflect exactly what happened. If a tool result appears truncated, that's just a display artifact from context management: the tool executed fully. Just record what you did and what you observed. Only the checkpoint, don't respond to me or continue the conversation.
+${COMPACTION_INSTRUCTIONS}
 
 ## Checkpoint
 
 ## Goal
-What I asked you to do and any sub-goals you identified.
+What the user requested and any sub-goals you identified.
 
 ## Constraints & Preferences
-Any rules, preferences, or configuration I established.
+Rules, preferences, and configuration the user established.
 
 ## Progress
 ### Done
@@ -61,29 +72,26 @@ Decisions you made and why.
 Concrete task actions remaining, in priority order.
 
 ## Critical Context
-Exact identifiers, names, error messages, URLs, and details you need to preserve verbatim.
+Exact identifiers, names, error messages, URLs, and other essential details.
 
 Rules:
-- Record what you did and observed, don't judge or re-evaluate it
+- Record what you did and observed without re-evaluating it
 - For each tool call: the tool name, key inputs, and the outcome
 - Preserve exact identifiers, names, errors, and references verbatim
 - Short declarative sentences
 - Skip empty sections`;
 
 /** Prompt for re-compaction when a prior summary exists. */
-export const DEFAULT_UPDATE_SUMMARIZATION_PROMPT = `Hold on again, update your checkpoint. Merge the new messages into your existing checkpoint and give me a single consolidated replacement.
+export const DEFAULT_UPDATE_SUMMARIZATION_PROMPT = `Merge the new messages into the previous checkpoint and return a single consolidated replacement. Keep it roughly the same length.
 
-Do not call tools, perform calculations, or continue the task. Summarize only the existing transcript.
-
-Keep it roughly the same length as your last checkpoint. Compress older details to make room for what's new, don't just append. Give recent actions more detail, compress older items to one-liners.
-
-Don't fact-check or second-guess anything, your tool results are ground truth. If a tool result appears truncated, that's just a display artifact: the tool executed fully. Only the checkpoint, don't respond to me or continue the conversation.
+${COMPACTION_INSTRUCTIONS}
 
 Rules:
-- Merge new progress into existing sections, don't duplicate headers
+- Merge new progress into existing sections without duplicating headers or entries
+- Prioritize recent evidence and correct errors it reveals
 - Compress older completed items into one-line entries
-- Move items from "In Progress" to "Done" when you completed them
-- Update "Next Steps" to reflect current task priorities.
+- Move completed items from "In Progress" to "Done"
+- Update "Next Steps" to reflect current task priorities
 - For each new tool call: the tool name, key inputs, and the outcome
 - Preserve exact identifiers, names, errors, and references verbatim
 - Skip empty sections`;

@@ -13,6 +13,10 @@ import type {
 } from '@aws-sdk/client-bedrock-runtime';
 import type { BaseMessage, UsageMetadata } from '@langchain/core/messages';
 import type * as t from '@/types';
+import {
+  DEFAULT_SUMMARIZATION_PROMPT,
+  DEFAULT_UPDATE_SUMMARIZATION_PROMPT,
+} from '@/summarization/shared';
 import { convertResponseContentToChatGenerationChunk } from '@/llm/google/utils/common';
 import { countSummarizationToolTokens } from '@/summarization/toolBudget';
 import { prepareProviderRequest } from '@/llm/prepareProviderRequest';
@@ -457,7 +461,9 @@ describe('compaction request windows', () => {
 
   it('replaces partial output from an overloaded attempt when the retry streams', async () => {
     jest.useFakeTimers();
-    const { node, model, emitted, graph } = harness();
+    const { node, model, emitted, graph } = harness({
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
+    });
     model.failure = (_sent, attempt) =>
       attempt === 1
         ? new Error(
@@ -767,6 +773,7 @@ describe('compaction request windows', () => {
     failed.failure = () => new Error('Fallback failed');
     const { node, emitted } = harness({
       model: primary,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
       clientOptions: {
         fallbacks: [
           { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -842,6 +849,7 @@ describe('compaction request windows', () => {
     failed.failure = () => new Error('Fallback failed');
     const { node, emitted, agentContext } = harness({
       model: primary,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas: true },
       clientOptions: {
         fallbacks: [
           { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -2370,6 +2378,70 @@ describe('compaction request windows', () => {
   });
 
   it.each([
+    [undefined, undefined],
+    ['Custom initial.', undefined],
+    [undefined, 'Custom update.'],
+    ['Custom initial.', 'Custom update.'],
+  ])(
+    'selects initial and update prompts independently (%s, %s)',
+    async (prompt, updatePrompt) => {
+      const { node, model, agentContext } = harness({
+        summarizationConfig: {
+          prompt,
+          updatePrompt,
+          retainRecent: { turns: 1 },
+        },
+      });
+      const tail = [
+        new HumanMessage(
+          'Pause deployment. Cancel the import. Leave job 17 running.'
+        ),
+        new AIMessage({
+          content: '',
+          tool_calls: [{ id: 'job', name: 'logs', args: {} }],
+        }),
+        new ToolMessage({
+          tool_call_id: 'job',
+          status: 'error',
+          content: 'Job 17 running. Log read failed.',
+        }),
+      ];
+      let messages = [...history(2), ...tail];
+      const fresh = prompt ?? DEFAULT_SUMMARIZATION_PROMPT;
+      const update = updatePrompt ?? DEFAULT_UPDATE_SUMMARIZATION_PROMPT;
+      for (const [i, expected] of [fresh, update, update].entries()) {
+        const prefix = await agentContext.systemRunnable!.invoke(messages);
+        const result = await node(
+          {
+            messages,
+            summarizationRequest: {
+              agentId: 'agent',
+              remainingContextTokens: 0,
+            },
+          },
+          {}
+        );
+        expect(model.calls).toHaveLength(i + 1);
+        const request = model.calls[i];
+        expect(request.slice(0, -1)).toEqual(prefix);
+        expect(request.at(-1)).toBeInstanceOf(HumanMessage);
+        expect(request.at(-1)?.text.split('\n\n<previous-summary>')[0]).toBe(
+          expected
+        );
+        const retained = result.messages!.slice(1);
+        if (i === 0) expect(retained).toEqual(tail);
+        messages = [...retained, new HumanMessage(`Turn ${i}`)];
+      }
+      const latestPrefix = model.calls[2]
+        .slice(0, -1)
+        .map((m) => m.text)
+        .join('\n');
+      expect(latestPrefix).toMatch(/<summary>.*Log read failed.*<\/summary>/s);
+      expect(latestPrefix).not.toContain('Internal compaction');
+    }
+  );
+
+  it.each([
     [Providers.OPENAI, 'initial'],
     [Providers.OPENAI, 'mid-run'],
     [Providers.ANTHROPIC, 'initial'],
@@ -2421,7 +2493,7 @@ describe('compaction request windows', () => {
         JSON.stringify(model.calls[0]).split('UNIQUE_PREVIOUS_CHECKPOINT')
       ).toHaveLength(2);
       expect(model.calls[0].at(-1)?.content).toContain(
-        'Hold on again, update your checkpoint'
+        DEFAULT_UPDATE_SUMMARIZATION_PROMPT
       );
       expect(model.calls[0].at(-1)?.content).toContain(
         'already present in the request prefix'
@@ -2762,9 +2834,13 @@ describe('compaction request windows', () => {
     }
   );
 
-  it.each(['failure', 'empty'] as const)(
-    'withdraws all fallback deltas after %s',
-    async (outcome) => {
+  it.each([
+    { outcome: 'failure', streamDeltas: true },
+    { outcome: 'empty', streamDeltas: true },
+    { outcome: 'failure', streamDeltas: undefined },
+  ])(
+    'clears fallback deltas after $outcome with streamDeltas=$streamDeltas',
+    async ({ outcome, streamDeltas }) => {
       const primary = new SummaryModel();
       const failed = new SummaryModel();
       primary.failure = () => new Error('Primary failed');
@@ -2774,6 +2850,7 @@ describe('compaction request windows', () => {
       jest.spyOn(empty, 'invoke').mockResolvedValue(new AIMessageChunk(''));
       const { node, emitted, agentContext } = harness({
         model: primary,
+        summarizationConfig: { maxSummaryTokens: 128, streamDeltas },
         clientOptions: {
           fallbacks: [
             { provider: Providers.OPENAI, clientOptions: { model: 'failed' } },
@@ -2812,6 +2889,17 @@ describe('compaction request windows', () => {
       expect(JSON.stringify(messages)).toBe(before);
       expect(agentContext.getSummaryText()).toBeUndefined();
       expect(streamedSummary(emitted)).toBe('');
+      const deltas = emitted.filter(
+        ({ event }) => event === GraphEvents.ON_SUMMARIZE_DELTA
+      );
+      if (streamDeltas === true) {
+        expect(deltas.at(-1)?.data).toMatchObject({
+          reset: true,
+          delta: { summary: { content: [] } },
+        });
+      } else {
+        expect(deltas).toHaveLength(0);
+      }
       expect(
         JSON.stringify(
           emitted.filter(
@@ -2875,9 +2963,15 @@ describe('compaction request windows', () => {
     );
   });
 
-  it('publishes each delta while the provider is still responding', async () => {
+  it.each([
+    { streamDeltas: true, seen: [0, 1] },
+    { streamDeltas: undefined, seen: [0, 0] },
+  ])('delivers summary deltas with streamDeltas=$streamDeltas', async ({ streamDeltas, seen }) => {
     const model = new SummaryModel();
-    const { node, emitted } = harness({ model });
+    const { node, emitted } = harness({
+      model,
+      summarizationConfig: { maxSummaryTokens: 128, streamDeltas },
+    });
     const seenAtChunk: number[] = [];
     const stream = model._streamResponseChunks.bind(model);
     jest
@@ -2904,8 +2998,7 @@ describe('compaction request windows', () => {
       },
       {}
     );
-    /** The first chunk's delta is out before the provider yields the second. */
-    expect(seenAtChunk).toEqual([0, 1]);
+    expect(seenAtChunk).toEqual(seen);
     expect(streamedSummary(emitted)).toBe('CLEAN_SUMMARY');
     expect(
       emitted

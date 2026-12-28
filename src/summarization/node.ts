@@ -89,6 +89,7 @@ import { getProviderFamily } from '@/llm/providerRegistry';
 import { getProviderStopReasons } from '@/llm/truncation';
 import { isProviderCancellation } from '@/utils/errors';
 import { isReasoningModel } from '@/llm/openai/utils';
+import { getChunkContent } from '@/stream';
 import { initializeModel } from '@/llm/init';
 import { executeHooks } from '@/hooks';
 
@@ -673,30 +674,55 @@ async function prepareSummarizationBudget({
 }
 
 /**
- * What one summarization round has streamed. Deltas go out as the provider
- * produces them, so an attempt that is then abandoned has already published
- * text that is not the summary. `abandon` marks that text stale: the next delta
- * to go out says to replace it, and `retract` withdraws it when none follows.
+ * Owns the deltas for one summarization round. With live streaming, `abandon`
+ * marks published text stale and `retract` withdraws it if nothing replaces it.
+ * The append-only consumer receives buffered deltas after a successful attempt.
  */
 export type SummaryDeltaStream = {
-  /** Call once per outgoing delta; true when it must replace what was streamed. */
-  next(): boolean;
+  buffered: boolean;
+  emit(event: t.SummarizeDeltaEvent, config: RunnableConfig): Promise<void> | void;
   abandon(): void;
+  flush(config?: RunnableConfig): Promise<void>;
   retract(config?: RunnableConfig): Promise<void>;
 };
 
-export function createSummaryDeltaStream(stepId?: string): SummaryDeltaStream {
+export function createSummaryDeltaStream(
+  stepId?: string,
+  buffered = false
+): SummaryDeltaStream {
+  const pending: t.SummarizeDeltaEvent[] = [];
   let streamed = false;
   let stale = false;
   return {
-    next(): boolean {
-      const reset = stale;
+    buffered,
+    emit(event, config): Promise<void> | void {
+      if (buffered) {
+        pending.push(event);
+        return;
+      }
+      if (stale) event.reset = true;
       stale = false;
       streamed = true;
-      return reset;
+      return safeDispatchCustomEvent(
+        GraphEvents.ON_SUMMARIZE_DELTA,
+        event,
+        config
+      ).then(() => undefined);
     },
     abandon(): void {
+      pending.length = 0;
       stale = streamed;
+    },
+    async flush(config?: RunnableConfig): Promise<void> {
+      if (config == null) return;
+      for (const event of pending) {
+        await safeDispatchCustomEvent(
+          GraphEvents.ON_SUMMARIZE_DELTA,
+          event,
+          config
+        );
+      }
+      pending.length = 0;
     },
     async retract(config?: RunnableConfig): Promise<void> {
       if (!stale || stepId == null || stepId === '' || config == null) {
@@ -820,6 +846,7 @@ function buildSummaryBlock(params: {
 }): t.SummaryContentBlock {
   return {
     type: ContentTypes.SUMMARY,
+    outcome: 'success',
     content: [
       {
         type: ContentTypes.TEXT,
@@ -962,10 +989,6 @@ function describeFallbackError(
 }
 
 /**
- * Runs the summarization LLM call with primary + fallback providers,
- * preserving history when every provider fails.
- */
-/**
  * Runs the round and settles what it streamed: when the round ends without a
  * summary, or with one that came from an attempt that did not stream, the text
  * an earlier attempt published is withdrawn before the result is reported.
@@ -973,11 +996,16 @@ function describeFallbackError(
 async function executeSummarizationWithFallback(
   params: Parameters<typeof runSummarizationAttempts>[0]
 ): ReturnType<typeof runSummarizationAttempts> {
-  const deltas = createSummaryDeltaStream(params.stepId);
+  const deltas = createSummaryDeltaStream(
+    params.stepId,
+    params.agentContext.summarizationConfig?.streamDeltas !== true
+  );
   try {
     const result = await runSummarizationAttempts(params, deltas);
     if (result.text === '') {
       deltas.abandon();
+    } else {
+      await deltas.flush(params.summarizeConfig);
     }
     return result;
   } catch (error) {
@@ -1215,6 +1243,7 @@ async function runSummarizationAttempts(
           stepId,
           config: traceConfig(summarizeConfig, 'cache_hit_compaction'),
           provider: clientConfig.provider,
+          reasoningKey: agentContext.reasoningKey,
           graph,
         });
         const fallbackTools = agentContext.getToolsForBinding();
@@ -2081,7 +2110,7 @@ export function createSummarizeNode({
       return { summarizationRequest: undefined };
     }
 
-    if (!rawText) {
+    if (!rawText.trim() || summarizeConfig?.signal?.aborted === true) {
       /**
        * An empty summary compacts nothing, so the state the pruner sees next
        * is byte-identical to the one that just triggered. Resetting the guard
@@ -2349,21 +2378,21 @@ function isReasoningOnlySummary(response: BaseMessage): boolean {
 }
 
 /**
- * Creates an `onChunk` callback that dispatches each chunk as an
- * `ON_SUMMARIZE_DELTA` while the provider is still responding. With `deltas`,
- * a chunk from a new attempt replaces what an earlier attempt streamed.
+ * Creates an `onChunk` callback for `ON_SUMMARIZE_DELTA`. Buffered rounds
+ * keep display reasoning for append-only consumers after the attempt succeeds.
  */
 export function createSummarizationChunkHandler({
   stepId,
   config,
   provider,
+  reasoningKey,
   graph,
   deltas,
 }: {
   stepId?: string;
   config?: RunnableConfig;
   provider?: t.ProviderName;
-  /** @deprecated Not read: a delta carries summary text, never reasoning. */
+  /** Provider field used for display reasoning in buffered deltas. */
   reasoningKey?: 'reasoning_content' | 'reasoning';
   graph?: StreamLimitState & { getBreakerController?: () => AbortController };
   deltas?: SummaryDeltaStream;
@@ -2372,6 +2401,7 @@ export function createSummarizationChunkHandler({
     return undefined;
   }
   const limitMetadata = config.metadata as Record<string, unknown> | undefined;
+  const includeReasoning = deltas?.buffered ?? (reasoningKey != null);
   let streamingAttempt: unknown;
   return (chunk, attemptMetadata) => {
     if (
@@ -2424,22 +2454,23 @@ export function createSummarizationChunkHandler({
       (attemptMetadata?.[Constants.INVOKED_PROVIDER] as
         | t.ProviderName
         | undefined) ?? provider;
-    /**
-     * Summary text only. A chunk of reasoning is not part of the summary, and
-     * a response that turns out to be nothing but reasoning is retried, so
-     * publishing it here would show the model's thinking as the summary.
-     */
-    const text = collectText(chunk.content, CHUNK_TEXT_TYPES);
-    if (text === '') {
+    const content = includeReasoning
+      ? getChunkContent({
+          chunk: chunk as Parameters<typeof getChunkContent>[0]['chunk'],
+          provider: servingProvider,
+          reasoningKey: reasoningKey ?? 'reasoning_content',
+        })
+      : collectText(chunk.content, CHUNK_TEXT_TYPES);
+    if (content == null || content.length === 0) {
       return;
     }
-    const contentBlocks: t.MessageContentComplex[] = [
-      { type: ContentTypes.TEXT, text } as t.MessageContentComplex,
-    ];
+    const contentBlocks: t.MessageContentComplex[] =
+      typeof content === 'string'
+        ? [{ type: ContentTypes.TEXT, text: content }]
+        : content;
 
     const event: t.SummarizeDeltaEvent = {
       id: stepId,
-      ...(deltas?.next() === true ? { reset: true } : {}),
       delta: {
         summary: {
           type: ContentTypes.SUMMARY,
@@ -2455,7 +2486,9 @@ export function createSummarizationChunkHandler({
         },
       },
     };
-    /** Awaited so deltas, and the reset that separates two attempts, arrive in order. */
+    if (deltas != null) {
+      return deltas.emit(event, config);
+    }
     return safeDispatchCustomEvent(
       GraphEvents.ON_SUMMARIZE_DELTA,
       event,
@@ -2666,6 +2699,7 @@ async function summarizeWithCacheHit({
             stepId,
             config: traceConfig(config, 'cache_hit_compaction'),
             provider,
+            reasoningKey: agentContext.reasoningKey,
             graph,
             deltas,
           }),

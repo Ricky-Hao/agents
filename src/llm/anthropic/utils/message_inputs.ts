@@ -147,6 +147,10 @@ export function normalizeAnthropicToolCallId(
   return `${sanitized.slice(0, prefixMaxLength)}_${hash}`;
 }
 
+function isContentObject(block: unknown): block is object {
+  return typeof block === 'object' && block !== null && !isProxy(block);
+}
+
 /**
  * Lift any `cache_control` off the inner blocks of a tool result onto the
  * `tool_result` block itself. Anthropic documents the top-level
@@ -163,10 +167,9 @@ function hoistToolResultCacheControl(
     return { content, cacheControl: undefined };
   }
   let cacheControl: unknown;
-  const stripped = content.map((part) => {
-    const block = part as MessageContentComplex | null;
-    if (typeof block !== 'object' || block == null || isProxy(block)) {
-      return part;
+  const stripped = content.map((block) => {
+    if (!isContentObject(block)) {
+      return block;
     }
     try {
       const descriptors = Object.getOwnPropertyDescriptors(block);
@@ -207,8 +210,8 @@ function unwrapToolMessageResultContent(content: ToolMessage['content']): {
     return { content, cacheControl: undefined, isError: undefined };
   }
 
-  const block = content[0] as MessageContentComplex | null;
-  if (typeof block !== 'object' || block == null || isProxy(block)) {
+  const block = content[0];
+  if (!isContentObject(block)) {
     return { content, cacheControl: undefined, isError: undefined };
   }
 

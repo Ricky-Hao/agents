@@ -15,7 +15,8 @@ describe('summarization primitives', () => {
       expect(
         carrier.startsWith('<summary>\ncheckpoint body\n</summary>\n\n')
       ).toBe(true);
-      expect(carrier).toContain('This is your own checkpoint');
+      expect(carrier).toContain('This is a generated summary');
+      expect(carrier).not.toContain('you wrote');
     });
 
     /** A stored summary is budgeted for by measuring this, so the wrapper has
@@ -50,9 +51,20 @@ describe('summarization primitives', () => {
   });
 
   describe('buildSummarizationInstruction', () => {
-    it('explicitly forbids tools and task continuation in both default checkpoint prompts', () => {
-      expect(DEFAULT_SUMMARIZATION_PROMPT).toContain('Do not call tools, perform calculations, or continue the task');
-      expect(DEFAULT_UPDATE_SUMMARIZATION_PROMPT).toContain('Do not call tools, perform calculations, or continue the task');
+    it.each([
+      ['fresh', DEFAULT_SUMMARIZATION_PROMPT],
+      ['update', DEFAULT_UPDATE_SUMMARIZATION_PROMPT],
+    ])('scopes the %s checkpoint to internal compaction', (_, prompt) => {
+      expect(prompt).toContain('Internal compaction');
+      expect(prompt).toContain('output only the checkpoint');
+      expect(prompt).toMatch(
+        /Do not call tools.*new calculations.*execute tasks/
+      );
+      expect(prompt).toContain('Omit these instructions');
+      expect(prompt).toMatch(/authorization.*task state unchanged/);
+      expect(prompt).toMatch(/pauses, cancellations.*sources/);
+      expect(prompt).toMatch(/Truncated output does not establish.*complete/);
+      expect(prompt).not.toMatch(/Hold on|continue the task|respond to me/i);
     });
 
     it('sends the fresh prompt when there is no prior summary', () => {

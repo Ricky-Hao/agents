@@ -2,6 +2,7 @@ import { v4 } from 'uuid';
 import { nanoid } from 'nanoid';
 import { createHash } from 'crypto';
 import { ToolCall } from '@langchain/core/messages/tool';
+import { ToolInputParsingException } from '@langchain/core/tools';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { AsyncLocalStorageProviderSingleton } from '@langchain/core/singletons';
 import {
@@ -170,6 +171,7 @@ import { Constants, GraphEvents, CODE_EXECUTION_TOOLS } from '@/common';
 import { ProviderTextProtectionError } from '@/protection/providerText';
 import { PreparedSubagentError } from '@/tools/preparedSubagents';
 import { attachRunStepResumeState } from '@/tools/runStepResume';
+import type { ToolImageRead } from '@/tools/imageRead';
 import { isBackgroundDenyMode } from '@/types/hitl';
 import { hasInputFile } from '@/utils/toolFile';
 import { isPauseTurn } from '@/llm/truncation';
@@ -1117,6 +1119,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
    * ToolNode building its own.
    */
   private toolOutputRegistry?: ToolOutputReferenceRegistry;
+  imageRead?: ToolImageRead;
   /** Run-scoped selection for swapping remote code tools to local executors. */
   private toolExecution?: t.ToolExecutionConfig;
   /** Owning graph's run-scoped breaker signal, composed into each batch's config. */
@@ -2278,6 +2281,16 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
         config
       );
     }
+    if (this.imageRead?.checkpointed === true && tool === this.imageRead.tool) {
+      // The provider schema still requires ref. The live model turn retained
+      // the validated selector before removing it from the checkpointed call.
+      return Promise.resolve(
+        this.imageRead.readCheckpointed(
+          runtime.state?.messages ?? [],
+          runtime.toolCallId
+        )
+      );
+    }
     return tool.invoke(invokeParams, runtime);
   }
 
@@ -2436,7 +2449,8 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
       runInput,
     } = batchContext;
     const tool = this.toolMap.get(call.name);
-    const registry = this.toolOutputRegistry;
+    const isImageRead = this.imageRead != null && tool === this.imageRead.tool;
+    const registry = isImageRead ? undefined : this.toolOutputRegistry;
     /**
      * Prefer the caller-provided snapshot when present — `run()`
      * captures one synchronously per batch so direct-path placeholder
@@ -2451,7 +2465,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
     ) => ResolveResult<T>;
     let resolveFn: ResolveFn | undefined;
     const resolveOptions = this.getReferenceOptions(call);
-    if (preBatchSnapshot != null) {
+    if (preBatchSnapshot != null && !isImageRead) {
       resolveFn = <T>(_runId: string | undefined, args: T): ResolveResult<T> =>
         preBatchSnapshot.resolve(args, resolveOptions);
     } else if (registry != null) {
@@ -2684,7 +2698,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
           /** Error ToolMessages are never registered under a reference key. */
           return toolMsg;
         }
-        if (this.toolOutputRegistry != null) {
+        if (registry != null) {
           if (typeof originalContent === 'string') {
             const rawContent = originalContent;
             const registryContent = stripCodeSessionFileSummary(rawContent);
@@ -2709,7 +2723,7 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
              */
             if (
               refKey != null &&
-              this.toolOutputRegistry.claimWarnOnce(runId, call.name)
+              registry.claimWarnOnce(runId, call.name)
             ) {
               // eslint-disable-next-line no-console
               console.warn(
@@ -2743,6 +2757,14 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
         }),
       });
     } catch (_e: unknown) {
+      if (isImageRead && _e instanceof ToolInputParsingException) {
+        return new ToolMessage({
+          content: 'invalid_ref',
+          status: 'error',
+          name: call.name,
+          tool_call_id: call.id!,
+        });
+      }
       const thrown = _e as Error;
       /** Control flow and safety aborts pass through; any other failure of a
        * protected tool is inspected before it can leave, rethrown or not. */
@@ -5740,6 +5762,9 @@ export class ToolNode<T = any> extends RunnableCallable<T, T> {
               additional_kwargs: successRefMeta as Record<string, unknown>,
             }),
           });
+          if (finalToolOutput === result.content && config.signal?.aborted !== true) {
+            this.imageRead?.accept(toolMessage);
+          }
         }
 
         const refMeta =
